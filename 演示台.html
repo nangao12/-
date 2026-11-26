@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>演示台 · 慢病与肿瘤一体化管理系统</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 700px at 20% -10%,#12253B 0%,#0A1220 55%,#070D18 100%);
+    color:#D7E4F0;font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+    overflow:hidden;display:flex;flex-direction:column;
+  }
+  header{height:60px;flex:0 0 60px;display:flex;align-items:center;gap:14px;padding:0 18px;
+    border-bottom:1px solid rgba(120,170,220,.18);background:rgba(10,22,38,.72);backdrop-filter:blur(8px)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#2E7FD4,#3FBFA6);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+  .brand h1{font-size:14.5px;font-weight:600;letter-spacing:.2px}
+  .brand .sub{font-size:11px;color:#7C93AA;margin-top:1px}
+  .seg{display:flex;background:rgba(255,255,255,.06);border:1px solid rgba(120,170,220,.2);border-radius:8px;padding:2px}
+  .seg button{background:none;border:0;color:#9FB4C8;font-size:12px;padding:6px 11px;border-radius:6px;cursor:pointer;font-family:inherit}
+  .seg button.on{background:#1E4E7C;color:#fff;font-weight:600}
+  .sp{flex:1}
+  .stage-tools{display:flex;align-items:center;gap:8px}
+  .tool{background:rgba(255,255,255,.06);border:1px solid rgba(120,170,220,.22);color:#C7D8E8;font-size:12px;padding:7px 12px;border-radius:7px;cursor:pointer;font-family:inherit}
+  .tool:hover{background:rgba(70,140,205,.22);border-color:rgba(120,175,230,.5);color:#fff}
+  .tool.primary{background:#2E7FD4;border-color:#3C8EE0;color:#fff;font-weight:600}
+  .tool.primary:hover{background:#3A8FE6}
+  .ghost{color:#8FA6BB}
+
+  main{flex:1;display:flex;min-height:0;gap:14px;padding:14px 16px 16px}
+  .stage{flex:1;min-width:0;position:relative;border-radius:12px;overflow:hidden;
+    background:#E9EEF3;border:1px solid rgba(120,170,220,.22);box-shadow:0 18px 46px rgba(0,0,0,.45)}
+  .stage iframe{position:absolute;top:0;left:0;width:1440px;height:900px;border:0;transform-origin:top left;background:#fff}
+  .stage-tag{position:absolute;right:10px;top:10px;z-index:3;font-size:11px;color:#3B556F;background:rgba(255,255,255,.9);
+    border:1px solid rgba(60,100,140,.2);padding:4px 9px;border-radius:20px}
+  .empty-tip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5D7893;font-size:13px}
+
+  .rail{flex:0 0 420px;display:flex;flex-direction:column;gap:12px;min-height:0}
+  .phone-shell{position:relative;border-radius:24px;background:#0D141C;
+    border:1px solid rgba(120,170,220,.28);box-shadow:0 18px 44px rgba(0,0,0,.5);padding:0;align-self:center;overflow:hidden}
+  .phone-screen{position:relative;background:#fff;width:393px;height:852px;transform-origin:top left}
+  .phone-screen iframe{width:393px;height:852px;border:0;background:#fff;display:block}
+
+  .log{border:1px solid rgba(120,170,220,.2);border-radius:10px;background:rgba(9,20,33,.72);overflow:hidden;display:flex;flex-direction:column;min-height:110px;flex:1 1 auto}
+  .log-hd{display:flex;align-items:center;gap:7px;padding:8px 11px;background:rgba(30,78,124,.35);font-size:11.5px;color:#CFE0EF;font-weight:600}
+  .log-hd .dot{width:6px;height:6px;border-radius:50%;background:#4FC38A;box-shadow:0 0 0 3px rgba(79,195,138,.18)}
+  .log-body{flex:1;overflow:auto;padding:8px 11px;font-size:11.5px;line-height:1.6}
+  .log-body div{padding:2px 0;border-bottom:1px dashed rgba(120,170,220,.12);color:#B7CBDE}
+  .log-body .t{color:#6D8BA6;margin-right:7px}
+  .log-body .empty{color:#5E7C98;border:0}
+  .log-body .ok{color:#7BE0A8}
+  .log-body .warn{color:#F5C97B}
+  .log-body .info{color:#8CC7F5}
+
+  .hint{font-size:11.5px;color:#87A0B8;line-height:1.6;padding:0 4px}
+  .hint b{color:#C9DCEE;font-weight:600}
+  #phoneWrap{display:flex;justify-content:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">医</div>
+    <div>
+      <h1>慢病管理中心 / 肿瘤防治中心 · 演示台</h1>
+      <div class="sub">WEB 端 + 移动端小程序 双端联动演示 · 测试市数据</div>
+    </div>
+  </div>
+  <div class="seg" id="segBiz">
+    <button data-web="chronic" class="on">慢病 WEB</button>
+    <button data-web="tumor">肿瘤 WEB</button>
+  </div>
+  <div class="sp"></div>
+  <div class="stage-tools">
+    <button class="tool" id="btnRx">场景一 · 处方协同（WEB 下发 → 手机接收）</button>
+    <button class="tool" id="btnTeam">场景二 · 纳管建群</button>
+    <button class="tool ghost" id="btnReset">重置</button>
+  </div>
+</header>
+
+<main>
+  <div class="stage" id="stage">
+    <div class="stage-tag" id="stageTag">慢病管理中心 桌面端 · 1440×900</div>
+    <iframe id="desk" src="慢病管理中心桌面端.html" title="桌面端"></iframe>
+  </div>
+
+  <div class="rail">
+    <div id="phoneWrap">
+      <div class="phone-shell" id="phoneShell">
+        <div class="phone-screen" id="phoneScreen">
+          <iframe id="phone" src="移动端小程序.html?role=patient&biz=chronic&city=c1&route=home" title="移动端"></iframe>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint">演示一：点右上「场景一」→ 左侧自动进入处方页并下发 → 右侧手机自动弹出「待接收」处方 → 点「确认接收」→ 点「上报今日执行」→ 左侧联动条出现执行回传。</div>
+    <div class="log">
+      <div class="log-hd"><span class="dot"></span>跨端消息流（实时）</div>
+      <div class="log-body" id="logBody"><div class="empty">等待演示开始…</div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function(){
+  var CH='te-demo-bridge';
+  var desk=document.getElementById('desk');
+  var phone=document.getElementById('phone');
+  var stage=document.getElementById('stage');
+  var stageTag=document.getElementById('stageTag');
+  var phoneShell=document.getElementById('phoneShell');
+  var phoneScreen=document.getElementById('phoneScreen');
+  var logBody=document.getElementById('logBody');
+  var hint=document.getElementById('hint');
+  var DESK_W=1440, DESK_H=900, PH_W=393, PH_H=852;
+  var biz='chronic';
+  var deskReady=false, pendingRx=false;
+
+  function nowStr(){
+    var d=new Date();
+    return [d.getHours(),d.getMinutes(),d.getSeconds()].map(function(x){return String(x).padStart(2,'0');}).join(':');
+  }
+  function log(msg,cls){
+    if(logBody.querySelector('.empty'))logBody.innerHTML='';
+    var el=document.createElement('div');
+    el.innerHTML='<span class="t">'+nowStr()+'</span><span class="'+(cls||'')+'">'+msg+'</span>';
+    logBody.insertBefore(el,logBody.firstChild);
+    while(logBody.children.length>12)logBody.removeChild(logBody.lastChild);
+    logBody.scrollTop=0;
+  }
+  function post(target,type,payload){
+    try{target.contentWindow.postMessage(JSON.stringify({ch:CH,type:type,payload:payload||{}}),'*');}catch(e){}
+  }
+
+  function fit(){
+    var w=stage.clientWidth-2,h=stage.clientHeight-2;
+    var s=Math.min(w/DESK_W,h/DESK_H);
+    desk.style.transform='scale('+s+')';
+    desk.style.left=Math.max(0,(w-DESK_W*s)/2)+'px';
+    desk.style.top=Math.max(0,(h-DESK_H*s)/2)+'px';
+
+    var railAvail=document.querySelector('.rail').clientHeight-250;
+    var ps=Math.min(0.94,railAvail/(PH_H+8),400/PH_W);
+    ps=Math.max(0.55,ps);
+    phoneScreen.style.transform='scale('+ps+')';
+    phoneScreen.style.width=PH_W+'px';
+    phoneScreen.style.height=PH_H+'px';
+    phoneShell.style.width=(PH_W*ps)+'px';
+    phoneShell.style.height=(PH_H*ps)+'px';
+  }
+  window.addEventListener('resize',fit);
+
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(typeof d==='string'){try{d=JSON.parse(d);}catch(x){return;}}
+    if(!d||d.ch!==CH)return;
+    var p=d.payload||{};
+    switch(d.type){
+      case 'ready':
+        if(d.from==='chronic-web'||d.from==='tumor-web'){
+          deskReady=true;
+          log('已连接：'+((d.from==='tumor-web')?'肿瘤 WEB 端':'慢病 WEB 端'),'info');
+          if(pendingRx){pendingRx=false;post(desk,'demo:act',{act:'rx-issue'});log('WEB 端就绪，补发场景指令','info');}
+        }else{
+          log('已连接：移动端小程序','info');
+        }
+        break;
+      case 'rx:issue':
+        log('WEB 端下发处方 '+p.code+'（'+p.patient+'）→ 转发至移动端','warn');
+        post(phone,'rx:issue',p);
+        break;
+      case 'rx:delivered':
+        log('手机端已收到处方 '+p.code+'，页面自动跳转至「管理处方」','warn');
+        break;
+      case 'rx:ack:receive':
+        post(desk,'rx:ack:receive',p);
+        log('手机端确认接收处方 '+p.code+'（'+p.patient+'）','ok');
+        break;
+      case 'rx:ack:exec':
+        post(desk,'rx:ack:exec',p);
+        log('手机端执行回传：'+p.summary,'ok');
+        break;
+      case 'chat:created':
+        log('手机端已自动生成照护团队群聊（'+p.patient+'）','ok');
+        break;
+      case 'chat:reply':
+        post(desk,'chat:reply',p);
+        log('手机端群聊发出消息：「'+p.text+'」','info');
+        break;
+      case 'demo:debug':
+        log('诊断：'+p.err+(p.hash?'（当前 '+p.hash+'）':''),'warn');
+        break;
+    }
+  });
+
+  document.getElementById('btnRx').onclick=function(){
+    if(biz!=='chronic'){
+      document.querySelector('#segBiz button[data-web="chronic"]').click();
+    }
+    log('执行场景一：慢病 WEB 下发管理处方','info');
+    hint.innerHTML='当前演示：<b>处方协同</b> · 观察左侧「已下发处方」联动条 → 右侧手机出现橙色「待接收」卡片 → 点「确认接收」→「上报今日执行」→ 左侧出现回传记录。';
+    if(!deskReady){pendingRx=true;log('WEB 端尚未就绪，指令已排队','warn');return;}
+    if(biz!=='chronic'){setTimeout(function(){post(desk,'demo:act',{act:'rx-issue'});},700);}
+    else{post(desk,'demo:act',{act:'rx-issue'});}
+  };
+
+  document.getElementById('btnTeam').onclick=function(){
+    var payload={patient:'王建国',doctor:'陈静',org:'测试市一市城东社区卫生服务中心',members:['陈静 全科医师','王芳 随访护士','赵敏 营养师']};
+    log('执行场景二：WEB 端纳管完成，通知移动端建群','info');
+    post(phone,'team:create',payload);
+    post(desk,'team:create',payload);
+    hint.innerHTML='当前演示：<b>纳管建群</b> · 右侧手机已跳转到「慢病照护团队」群聊，顶部出现系统提示「患者已纳入慢病管理，照护团队群聊已自动创建」。';
+  };
+
+  document.getElementById('btnReset').onclick=function(){
+    logBody.innerHTML='<div class="empty">等待演示开始…</div>';
+    desk.src='慢病管理中心桌面端.html';
+    phone.src='移动端小程序.html?role=patient&biz=chronic&city=c1&route=home';
+    document.querySelector('#segBiz button[data-web="chronic"]').classList.add('on');
+    document.querySelector('#segBiz button[data-web="tumor"]').classList.remove('on');
+    biz='chronic';
+    deskReady=false; pendingRx=false;
+    stageTag.textContent='慢病管理中心 桌面端 · 1440×900';
+    setTimeout(fit,600);
+  };
+
+  Array.prototype.forEach.call(document.querySelectorAll('#segBiz button'),function(b){
+    b.onclick=function(){
+      Array.prototype.forEach.call(document.querySelectorAll('#segBiz button'),function(x){x.classList.remove('on');});
+      b.classList.add('on');
+      biz=b.getAttribute('data-web');
+      desk.src=biz==='chronic'?'慢病管理中心桌面端.html':'肿瘤防治中心桌面端.html';
+      stageTag.textContent=(biz==='chronic'?'慢病管理中心':'肿瘤防治中心')+' 桌面端 · 1440×900';
+      setTimeout(fit,700);
+    };
+  });
+
+  desk.addEventListener('load',function(){setTimeout(fit,80);});
+  phone.addEventListener('load',function(){setTimeout(fit,80);});
+  fit();
+  setTimeout(fit,300);
+})();
+</script>
+</body>
+</html>

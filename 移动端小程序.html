@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>移动端小程序 · 高保真原型（测试市 · 肿瘤 + 慢病）</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,sans-serif;
+  background:radial-gradient(1000px 520px at 50% -8%,#E7EEF6 0%,#EDF2F7 52%,#E5EBF1 100%);
+  color:#1B2A38;display:flex;justify-content:center;padding:26px 18px 44px;min-height:100vh;
+}
+.stage{display:flex;flex-direction:column;align-items:center;gap:13px}
+
+/* ========== 演示控制区（机身外） ========== */
+.head{text-align:center;max-width:620px}
+.head h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.6px;color:#13293D}
+.head p{margin:6px 0 0;font-size:12px;color:#6E8294;line-height:1.65}
+.head p b{color:#2A6390;font-weight:600}
+.ctrl{display:flex;flex-wrap:wrap;justify-content:center;gap:9px}
+.ctrl-group{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #DDE6EE;border-radius:12px;padding:5px 8px;box-shadow:0 1px 3px rgba(20,50,80,.05)}
+.ctrl-group label{font-size:11px;color:#8598A9;letter-spacing:.3px}
+.seg{display:flex;background:#EEF3F8;border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;font-family:inherit;font-size:11.5px;color:#5C7186;height:24px;padding:0 10px;border-radius:6px;cursor:pointer;transition:.15s;white-space:nowrap}
+.seg button.on{background:#fff;color:#1B6CA8;font-weight:600;box-shadow:0 1px 4px rgba(30,60,90,.13)}
+.orgbar{font-size:11px;color:#7C8FA1;letter-spacing:.2px}
+.orgbar b{color:#3A5F7D;font-weight:600}
+
+/* ========== iPhone 15 机身 ========== */
+.phone{
+  width:413px;height:872px;padding:10px;border-radius:57px;background:#0B0F14;flex:0 0 auto;
+  box-shadow:0 30px 64px rgba(18,38,60,.30),0 2px 0 rgba(255,255,255,.55) inset,0 0 0 1px rgba(255,255,255,.14);
+  position:relative;
+}
+.screen{
+  width:393px;height:852px;border-radius:46px;overflow:hidden;position:relative;
+  background:#F5F7FB;display:flex;flex-direction:column;
+  --acc:#1B6CA8;--acc-soft:#EAF2FA;--acc-deep:#124E7C;--acc-2:#2E7D5B;
+}
+.screen[data-biz="tumor"]{--acc:#6C59B8;--acc-soft:#F0EDFB;--acc-deep:#443279;--acc-2:#8A6DB8}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:118px;height:34px;background:#0B0F14;border-radius:20px;z-index:70}
+.island::after{content:"";position:absolute;right:15px;top:12px;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#2C3B4D,#090D12 72%);box-shadow:0 0 0 1px #1A222C}
+
+/* 状态栏 */
+.statusbar{flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;padding:18px 30px 0;font-size:13px;font-weight:600;color:#12212E;position:relative;z-index:35;letter-spacing:.2px}
+.statusbar .sicons{display:flex;align-items:center;gap:5px}
+.statusbar svg{display:block}
+
+/* 导航栏（小程序原生风格） */
+.navbar{flex:0 0 44px;position:relative;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.94);border-bottom:.5px solid rgba(0,0,0,.07);z-index:30;backdrop-filter:blur(8px)}
+.nav-title{font-size:17px;font-weight:600;letter-spacing:.3px;color:#14212E;max-width:196px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-back{position:absolute;left:0;top:0;width:52px;height:44px;display:flex;align-items:center;justify-content:center;color:#1A2634;cursor:pointer;z-index:5}
+.nav-back:active{opacity:.45}
+.nav-back.hide{display:none}
+/* 胶囊按钮 */
+.capsule{position:absolute;right:8px;top:6px;width:87px;height:32px;border-radius:16px;background:rgba(255,255,255,.7);border:.5px solid rgba(0,0,0,.12);display:flex;align-items:center;z-index:45;backdrop-filter:blur(6px);cursor:pointer}
+.capsule:active{background:rgba(240,240,240,.9)}
+.capsule .dots{flex:1;text-align:center;font-size:13px;letter-spacing:2.5px;color:#1E252E;line-height:1;padding-right:1px}
+.capsule .split{width:.5px;height:18px;background:rgba(0,0,0,.14)}
+.capsule .ring{flex:1;display:flex;align-items:center;justify-content:center}
+
+/* 内容区 */
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 14px 20px;scrollbar-width:none;position:relative;z-index:10}
+.body::-webkit-scrollbar{display:none}
+.page{animation:pageIn .22s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+/* 通用组件 */
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(23,43,66,.05),0 8px 18px -14px rgba(23,43,66,.22)}
+.card.flat{box-shadow:none;border:.5px solid #E8EEF4}
+.card.tight{padding:4px 14px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:15px 2px 8px}
+.sec h3{margin:0;font-size:13px;font-weight:600;color:#1D3145;letter-spacing:.2px}
+.sec span{font-size:10.5px;color:#8B9CAB}
+.sec .more{color:#8B9CAB;cursor:pointer}
+
+.hero{position:relative;overflow:hidden;border-radius:16px;padding:16px;color:#fff;background:linear-gradient(135deg,var(--acc) 0%,var(--acc-deep) 100%);margin-bottom:10px;box-shadow:0 10px 24px -14px var(--acc)}
+.hero::after{content:"";position:absolute;right:-38px;top:-52px;width:156px;height:156px;border-radius:50%;background:rgba(255,255,255,.085)}
+.hero::before{content:"";position:absolute;right:30px;bottom:-58px;width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero .h-top{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:2}
+.hero .h-label{font-size:11px;opacity:.86;letter-spacing:.5px}
+.hero .badge{background:rgba(255,255,255,.19);border:1px solid rgba(255,255,255,.36);padding:2px 8px;border-radius:9px;font-size:10px;white-space:nowrap}
+.hero .h-val{position:relative;z-index:2;font-size:27px;font-weight:700;margin:9px 0 5px;letter-spacing:.4px;line-height:1.1}
+.hero .h-val small{font-size:11px;font-weight:400;opacity:.84;margin-left:7px;letter-spacing:0}
+.hero .h-foot{position:relative;z-index:2;font-size:11px;opacity:.82;line-height:1.55}
+.hero .h-bar{position:relative;z-index:2;margin-top:13px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+.hero .h-bar i{display:block;height:100%;background:rgba(255,255,255,.9);border-radius:2px}
+.hero .h-tags{position:relative;z-index:2;display:flex;gap:6px;margin-top:9px}
+.hero .h-tags span{font-size:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:2px 7px;border-radius:8px}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.metric{background:#fff;border-radius:12px;padding:11px 5px 10px;text-align:center;box-shadow:0 1px 2px rgba(23,43,66,.05)}
+.metric .k{font-size:10px;color:#8395A7;white-space:nowrap}
+.metric .v{font-size:17px;font-weight:700;color:#15293C;margin-top:5px;letter-spacing:.2px;line-height:1}
+.metric .v small{font-size:9.5px;font-weight:400;color:#8A9BAA;margin-left:1px}
+.metric .v.up{color:#B4534B}
+.metric .v.ok{color:#2E7D5B}
+
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:4px}
+.q-item{background:#fff;border-radius:13px;padding:12px 2px 10px;text-align:center;cursor:pointer;transition:.15s;box-shadow:0 1px 2px rgba(23,43,66,.05)}
+.q-item:active{transform:scale(.96);background:#F7FAFD}
+.q-ic{width:34px;height:34px;border-radius:11px;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;background:var(--acc-soft);color:var(--acc)}
+.q-item span{font-size:10px;color:#5A6E82;white-space:nowrap}
+
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:.5px solid #EFF3F7;cursor:pointer}
+.row:last-child{border-bottom:0}
+.row:active{background:#FAFCFE}
+.r-ic{width:32px;height:32px;border-radius:10px;background:#F2F6FA;color:#4C7CA3;display:flex;align-items:center;justify-content:center;flex:0 0 32px}
+.r-main{flex:1;min-width:0}
+.r-t{font-size:12.5px;font-weight:500;color:#1D3145;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-s{font-size:10.5px;color:#8A9BAA;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-time{font-size:10px;color:#9AABBA;white-space:nowrap;flex:0 0 auto}
+.chev{color:#C2CEDB;flex:0 0 auto}
+
+.tag{font-size:10px;padding:2.5px 7px;border-radius:8px;white-space:nowrap;flex:0 0 auto;line-height:1.3}
+.tag.red{background:#FBEDEB;color:#B14A43}
+.tag.amber{background:#FCF4E4;color:#9A6A12}
+.tag.green{background:#EAF6EF;color:#27764F}
+.tag.blue{background:#EAF2FA;color:#2B6394}
+.tag.purple{background:#F1EDFA;color:#5F4B96}
+.tag.gray{background:#F1F4F8;color:#6C7F91}
+
+.btn{width:100%;height:44px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:14px;font-family:inherit;font-weight:600;cursor:pointer;letter-spacing:.4px;transition:.15s}
+.btn:active{opacity:.88;transform:scale(.995)}
+.btn.ghost{background:var(--acc-soft);color:var(--acc)}
+.btn.line{background:#fff;color:var(--acc);border:.5px solid #CFDDE9}
+.btn.row2{display:flex;gap:9px;background:none;padding:0;height:auto}
+.btn.row2 button{flex:1;height:44px;border:0;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn.row2 .ghost{background:var(--acc-soft);color:var(--acc)}
+.btn.row2 .main{background:var(--acc);color:#fff}
+
+/* 时间线 */
+.timeline{position:relative;padding-left:18px}
+.timeline::before{content:"";position:absolute;left:5px;top:5px;bottom:4px;width:1.5px;background:#E3EAF1}
+.tl{position:relative;padding:0 0 14px}
+.tl:last-child{padding-bottom:2px}
+.tl::before{content:"";position:absolute;left:-16px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--acc-soft)}
+.tl.done::before{background:#9FB2C2;box-shadow:0 0 0 3px #EFF3F7}
+.tl .tl-t{font-size:12.5px;font-weight:600;color:#1D3145}
+.tl .tl-s{font-size:10.5px;color:#8A9BAA;margin-top:3px;line-height:1.55}
+.tl .tl-card{margin-top:8px;padding:10px;border-radius:10px;background:#F8FAFD;border:.5px solid #EAF0F6}
+
+/* 图表 */
+.chart{width:100%;display:block;overflow:visible}
+.legend{display:flex;gap:14px;font-size:10px;color:#8A9BAA;margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
+
+/* 表单 */
+.form-item{display:flex;align-items:center;justify-content:space-between;min-height:50px;border-bottom:.5px solid #EFF3F7;gap:12px}
+.form-item:last-child{border-bottom:0}
+.form-item .lbl{font-size:13px;color:#26394C;flex:0 0 auto}
+.form-item .lbl small{display:block;font-size:10px;color:#93A4B3;margin-top:2px;font-weight:400}
+.form-item input,.form-item select{border:0;outline:none;text-align:right;font-size:13px;color:#1D3145;font-family:inherit;background:transparent;width:150px}
+.form-item input::placeholder{color:#B3C0CD}
+.radio-line{display:flex;gap:7px;flex-wrap:wrap}
+.radio-line button{border:.5px solid #DCE6EF;background:#fff;border-radius:8px;padding:7px 12px;font-size:12px;color:#5B7086;font-family:inherit;cursor:pointer}
+.radio-line button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.input-msg{display:flex;gap:8px;align-items:center}
+.input-msg input{flex:1;height:38px;border-radius:19px;border:.5px solid #E2EAF1;background:#fff;padding:0 14px;font-size:13px;font-family:inherit;outline:none}
+.input-msg button{width:64px;height:38px;border-radius:19px;border:0;background:var(--acc);color:#fff;font-size:13px;font-family:inherit;font-weight:600;cursor:pointer}
+.msg-act{flex:0 0 auto;width:38px;height:38px;border-radius:19px;border:.5px solid #E2EAF1;background:#F6F9FC;color:#5B7288;font-size:11px;font-family:inherit;cursor:pointer;line-height:1}
+
+/* 聊天 */
+.msg-group{text-align:center;margin:10px 0 14px}
+.msg-group span{font-size:10px;color:#98A8B6;background:rgba(0,0,0,.04);padding:3px 9px;border-radius:8px}
+.bubble-row{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}
+.bubble-row.me{flex-direction:row-reverse}
+.bubble-av{width:34px;height:34px;border-radius:8px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:0 0 34px}
+.bubble-wrap{max-width:238px}
+.bubble-name{font-size:10px;color:#93A4B3;margin-bottom:4px}
+.bubble{background:#fff;border-radius:4px 12px 12px 12px;padding:10px 12px;font-size:12.5px;line-height:1.6;color:#20323f;box-shadow:0 1px 2px rgba(20,40,70,.06)}
+.bubble-row.me .bubble{background:var(--acc);color:#fff;border-radius:12px 4px 12px 12px;box-shadow:0 4px 12px -8px var(--acc)}
+.bubble-row.me .bubble-name{text-align:right}
+.bubble-time{font-size:9px;color:#AAB8C4;margin-top:4px}
+.bubble-row.me .bubble-time{text-align:right}
+
+/* 处方执行环 */
+.ring-wrap{display:flex;align-items:center;gap:14px}
+.ring-svg{flex:0 0 auto}
+.ring-info{flex:1;min-width:0}
+.exec-line{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:#33475B;padding:5px 0}
+.exec-line span{color:#8A9BAA;font-size:10.5px}
+.progress{height:6px;border-radius:3px;background:#EDF2F7;overflow:hidden}
+.progress i{display:block;height:100%;border-radius:3px;background:var(--acc)}
+
+/* 底部 TabBar */
+.tabbar{flex:0 0 78px;background:rgba(255,255,255,.98);border-top:.5px solid rgba(0,0,0,.08);display:flex;align-items:flex-start;padding-top:7px;position:relative;z-index:30}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:#96A5B4;font-size:10px;cursor:pointer;padding-top:1px;transition:.15s}
+.tab.on{color:var(--acc);font-weight:600}
+.tab .badge-dot{position:absolute;margin:-2px 0 0 14px;min-width:15px;height:15px;border-radius:8px;background:#E05A52;color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;font-weight:500;line-height:1}
+
+/* 聊天输入栏 */
+.composer{flex:0 0 62px;background:#fff;border-top:.5px solid #E8EEF4;display:flex;gap:8px;align-items:center;padding:8px 12px 18px;z-index:30}
+
+/* Home 指示条 */
+.homebar{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#0E1319;z-index:60;pointer-events:none}
+
+/* 提示 */
+.toast{position:absolute;left:50%;bottom:96px;transform:translate(-50%,10px);max-width:300px;background:rgba(24,38,52,.9);color:#fff;font-size:12px;line-height:1.5;padding:9px 15px;border-radius:10px;opacity:0;pointer-events:none;transition:.22s;z-index:90;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 底部动作面板 */
+.mask{position:absolute;inset:0;background:rgba(12,30,55,.4);z-index:80;display:flex;align-items:flex-end;animation:fadeIn .18s ease}
+.sheet{width:100%;background:#fff;border-radius:16px 16px 0 0;padding:18px 18px 26px;box-shadow:0 -10px 30px rgba(15,40,80,.2);animation:sheetIn .24s cubic-bezier(.2,.8,.3,1) both;max-height:640px;overflow-y:auto}
+.sheet .sh-t{font-size:15px;font-weight:600;color:#16293C;margin-bottom:4px}
+.sheet .sh-s{font-size:11px;color:#93A4B3;margin-bottom:14px}
+.sheet .sh-f{display:flex;gap:10px;margin-top:16px}
+.sheet .sh-f button{flex:1;height:44px;border:0;border-radius:10px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.sheet .sh-c{background:#F1F4F8;color:#5B6D7E}
+.sheet .sh-ok{background:var(--acc);color:#fff}
+.sheet .sh-close{position:absolute}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+
+/* 空态 */
+.empty{text-align:center;padding:38px 0;color:#9AABBA}
+.empty svg{opacity:.55}
+.empty p{margin:10px 0 0;font-size:12px}
+
+/* 问候区 */
+.greet{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px}
+.greet>div:first-child{flex:1;min-width:0;padding-right:8px}
+.greet .g-t{font-size:15px;font-weight:600;color:#1A2E42;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.greet .g-s{font-size:10.5px;color:#8A9BAA;margin-top:4px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.greet .g-av{width:38px;height:38px;border-radius:12px;background:var(--acc-soft);color:var(--acc);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:0 0 38px}
+
+/* 键值行 */
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:12px;padding:8px 0;border-bottom:.5px solid #F1F5F9}
+.kv:last-child{border-bottom:0}
+.kv .k{color:#8A9BAA;flex:0 0 auto}
+.kv .v{color:#1D3145;font-weight:500;text-align:right}
+.note{font-size:10.5px;color:#8A9BAA;line-height:1.65}
+
+/* 横向筛选胶囊 */
+.chip-scroll{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;scrollbar-width:none}
+.chip-scroll::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font-size:11.5px;padding:6px 12px;border-radius:9px;background:#fff;border:.5px solid #E3EBF2;color:#5B7086;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+
+/* 分段标签 */
+.seg-tabs{display:flex;background:#fff;border-radius:10px;padding:3px;gap:2px;margin-bottom:10px;box-shadow:0 1px 2px rgba(23,43,66,.05)}
+.seg-tabs button{flex:1;height:30px;border:0;background:transparent;border-radius:8px;font-size:11.5px;color:#5B7086;font-family:inherit;cursor:pointer;white-space:nowrap}
+.seg-tabs button.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+
+/* 搜索 */
+.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;padding:0 12px;height:38px;margin-bottom:10px;border:.5px solid #E6EDF3;box-shadow:0 1px 2px rgba(23,43,66,.04)}
+.search input{border:0;outline:none;flex:1;font-size:12.5px;font-family:inherit;background:transparent;color:#1D3145}
+.search input::placeholder{color:#B3C0CD}
+.search-add{flex:0 0 auto;border:0;background:transparent;color:var(--acc);font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;padding:4px 2px}
+
+/* 异常值 */
+.abn{color:#B4534B;font-weight:600}
+.arwdown{color:#B4534B;font-size:10px;margin-left:2px}
+
+/* 二维码 */
+.qr{width:148px;height:148px;margin:2px auto 0;display:grid;grid-template-columns:repeat(21,1fr);border:1px solid #EDF1F5;border-radius:8px;overflow:hidden;background:#fff}
+.qr i{display:block}
+
+/* 小统计条 */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#EEF3F8;border-radius:12px;overflow:hidden;margin-bottom:10px}
+.strip div{background:#fff;padding:11px 4px;text-align:center}
+.strip .s-v{font-size:15px;font-weight:700;color:#15293C}
+.strip .s-k{font-size:9.5px;color:#8A9BAA;margin-top:4px;white-space:nowrap}
+
+/* 说明 */
+.foot{font-size:11px;color:#7C8FA1;text-align:center;line-height:1.75;max-width:640px}
+.foot b{color:#42678A;font-weight:600}
+
+@media (max-height:980px){
+  body{padding:16px 14px 26px}
+  .phone{transform:scale(.86);transform-origin:top center;margin-bottom:-122px}
+}
+@media (max-width:520px){
+  body{padding:12px 6px 22px}
+  .phone{transform:scale(.9);transform-origin:top center;margin-bottom:-86px}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ctrl">
+    <div class="ctrl-group">
+      <label>身份</label>
+      <div class="seg" id="segRole">
+        <button data-role="patient" class="on">患者端</button>
+        <button data-role="staff">医护端</button>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <label>业务</label>
+      <div class="seg" id="segBiz">
+        <button data-biz="tumor" class="on">肿瘤防治</button>
+        <button data-biz="chronic">慢病管理</button>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <label>区域</label>
+      <div class="seg" id="segCity">
+        <button data-city="c1" class="on">一市</button>
+        <button data-city="c2">二市</button>
+        <button data-city="c3">三市</button>
+      </div>
+    </div>
+  </div>
+  <div class="orgbar" id="orgbar"></div>
+
+  <div class="phone">
+    <div class="screen" id="screen" data-biz="tumor">
+      <div class="island"></div>
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="sicons">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="none" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1" fill="#12212E"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#12212E"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#12212E"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#12212E"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12" fill="none" aria-hidden="true"><path d="M8 10.4a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z" fill="#12212E"/><path d="M2.2 5.9a8.2 8.2 0 0 1 11.6 0" stroke="#12212E" stroke-width="1.5" stroke-linecap="round"/><path d="M4.8 8.4a4.5 4.5 0 0 1 6.4 0" stroke="#12212E" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="#12212E" opacity=".45"/><rect x="2.5" y="2.5" width="15" height="7" rx="1.6" fill="#12212E"/><path d="M23 4v4a2.2 2.2 0 0 0 0-4z" fill="#12212E" opacity=".5"/></svg>
+        </span>
+      </div>
+
+      <div class="navbar">
+        <div class="nav-back hide" id="navBack">
+          <svg width="12" height="21" viewBox="0 0 12 21" fill="none"><path d="M10.5 1.5 2 10.5l8.5 9" stroke="#1A2634" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="nav-title" id="navTitle">健康管家</div>
+        <div class="capsule" id="capsule">
+          <div class="dots">•••</div>
+          <div class="split"></div>
+          <div class="ring">
+            <svg width="17" height="17" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.4" stroke="#1E252E" stroke-width="1.1"/><circle cx="10" cy="10" r="2.4" fill="#1E252E"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="body" id="body"></div>
+      <div class="tabbar" id="tabbar"></div>
+      <div class="composer" id="composer" style="display:none">
+        <button class="msg-act" data-toast="语音消息（演示占位）· 生产环境支持录音与语音转文字" title="语音">语音</button>
+        <button class="msg-act" data-toast="图片消息（演示占位）· 生产环境支持拍照 / 相册上传" title="图片">图片</button>
+        <button class="msg-act" data-toast="文件消息（演示占位）· 生产环境支持检查报告等文件发送" title="文件">文件</button>
+        <div class="input-msg" style="flex:1">
+          <input id="chatInput" placeholder="输入消息…" autocomplete="off">
+          <button id="chatSend">发送</button>
+        </div>
+      </div>
+      <div class="homebar"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   1. 基础工具
+   ============================================================ */
+var ICONS={
+home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-5.5h5V21"/>',
+plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+cal:'<rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10.5h17M8 3v4M16 3v4"/>',
+chat:'<path d="M20.5 12.2a7.7 7.7 0 0 1-7.7 7.8H7.4L3.5 23v-6.4A7.7 7.7 0 0 1 11.2 4.4h1.6A7.7 7.7 0 0 1 20.5 12.2z"/>',
+user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+users:'<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="3"/><path d="M15.5 20a5.5 5.5 0 0 1 6.5-5.3"/>',
+pill:'<rect x="2.8" y="8" width="18.4" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/>',
+doc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+chart:'<path d="M4 20V10M9.5 20V4M15 20v-7M20.5 20V7"/>',
+chev:'<path d="M9 6l6 6-6 6"/>',
+shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4"/>',
+heart:'<path d="M12 20.5S3.5 15 3.5 9.2A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.5 2.8C20.5 15 12 20.5 12 20.5z"/>',
+drop:'<path d="M12 3.5s6.5 6 6.5 10.5a6.5 6.5 0 0 1-13 0C5.5 9.5 12 3.5 12 3.5z"/>',
+scale:'<rect x="3.5" y="4.5" width="17" height="15" rx="4"/><path d="M8 12a2 2 0 1 0 2-2"/><path d="M14 10.5h3.5"/>',
+food:'<path d="M6 3v8a2.5 2.5 0 0 0 5 0V3"/><path d="M8.5 11v10"/><path d="M16.5 3c-2 2-2 5 0 6.5v11"/>',
+run:'<circle cx="14" cy="4.5" r="2"/><path d="M13 8l-3.5 3.5L13 15l3 5"/><path d="M9.5 11.5 6 21"/><path d="M13 8l4 3 3 .5"/>',
+book:'<path d="M4 5.5A2 2 0 0 1 6 3.5H12v17H6a2 2 0 0 0-2 2z"/><path d="M20 5.5A2 2 0 0 0 18 3.5H12"/><path d="M20 5.5v15.5A2 2 0 0 1 18 19H12"/>',
+scan:'<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5A1.5 1.5 0 0 1 18.5 20H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M4 12h16"/>',
+team:'<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19a5 5 0 0 1 10 0M11 19a5 5 0 0 1 10 0"/>',
+qr:'<rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M14.5 14.5h6v6"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+warn:'<path d="M12 3.5 21 20H3z"/><path d="M12 9v5M12 17v.5"/>',
+receipt:'<path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z"/><path d="M9.5 8h5M9.5 12h5"/>',
+settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M4.6 7l1.7 1M17.7 16l1.7 1M19.4 7l-1.7 1M6.3 16l-1.7 1"/>',
+arrow:'<path d="M9 6l6 6-6 6"/>',
+logout:'<path d="M14 7V5a1.5 1.5 0 0 0-1.5-1.5H5.5A1.5 1.5 0 0 0 4 5v14a1.5 1.5 0 0 0 1.5 1.5H12.5A1.5 1.5 0 0 0 14 19v-2"/><path d="M9 12h11M17 8.5l3.5 3.5-3.5 3.5"/>'
+};
+function ic(n,s,sw){
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.7)+'" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[n]||ICONS.doc)+'</svg>';
+}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ============================================================
+   2. 区域 / 人员 / 演示统计
+   ============================================================ */
+var REGIONS={
+  c1:{name:'一市',city:'测试市一市',hospital:'测试市第一医院',community:'测试市一市城东社区卫生服务中心',district:'城东街道',road:'康宁小区'},
+  c2:{name:'二市',city:'测试市二市',hospital:'测试市第二人民医院',community:'测试市二市城西社区卫生服务中心',district:'城西街道',road:'文昌小区'},
+  c3:{name:'三市',city:'测试市三市',hospital:'测试市第三医院',community:'测试市三市城南社区卫生服务中心',district:'城南街道',road:'向阳小区'}
+};
+var DOCS={
+  tumor:{c1:{name:'陈志远',dept:'肿瘤内科',title:'主治医师'},c2:{name:'周敏',dept:'肿瘤外科',title:'副主任医师'},c3:{name:'吴磊',dept:'肿瘤内科',title:'主治医师'}},
+  chronic:{c1:{name:'李静',dept:'全科医学科',title:'主治医师'},c2:{name:'张伟',dept:'全科医学科',title:'副主任医师'},c3:{name:'刘芳',dept:'全科医学科',title:'主治医师'}}
+};
+var STATS={
+  tumor:{c1:{done:18,total:24,eval:6,high:23,mdt:3,todo:8},c2:{done:21,total:26,eval:5,high:19,mdt:2,todo:7},c3:{done:15,total:22,eval:7,high:26,mdt:4,todo:9}},
+  chronic:{c1:{done:42,total:60,eval:26,turn:3,manage:'1,286'},c2:{done:38,total:55,eval:22,turn:2,manage:'1,052'},c3:{done:30,total:48,eval:19,turn:4,manage:'894'}}
+};
+function R(){return REGIONS[ST.city];}
+function docOf(){return DOCS[ST.biz][ST.city];}
+
+/* ============================================================
+   3. 演示数据
+   ============================================================ */
+var DATA={
+  tumor:{
+    patient:{
+      name:'林淑华',sex:'女',age:'54 岁',initial:'林',
+      diag:'乳腺浸润性导管癌',stage:'pT2N1M0 ⅡB 期',op:'乳腺癌根治术 · 2026-03-18',
+      phone:'138****5520',idcard:'3501********0426',blood:'A 型',allergy:'青霉素过敏',
+      addr:'测试市一市城东街道康宁小区 3 号楼 2 单元 502',
+      insurance:'职工医保 · 门诊慢特病已备案',habit:'不吸烟 · 偶尔饮酒 · 睡眠一般',
+      hero:{label:'下次随访',value:'11月24日',sub:'距今天 4 天',badge:'随访中',foot:'请提前 10 分钟到院 · 需空腹抽血'},
+      metrics:[{k:'随访完成',v:'8',u:'/12 次'},{k:'用药依从',v:'92',u:'%'},{k:'待办事项',v:'3',u:'项'}],
+      tasks:[
+        {ic:'cal',t:'完成血常规复查',s:'门诊 2 楼检验科 · 需空腹',tag:'今天',cls:'blue',go:'archive'},
+        {ic:'pill',t:'来曲唑 2.5 mg',s:'每日一次 · 已连续 18 天',tag:'每日',cls:'green',go:'record'},
+        {ic:'doc',t:'填写术后 8 个月随访问卷',s:'12 道题 · 约 3 分钟',tag:'待办',cls:'amber',go:'followForm'}
+      ],
+      quick:[{ic:'cal',t:'随访预约',go:'follow'},{ic:'pill',t:'用药打卡',go:'record'},{ic:'doc',t:'报告解读',go:'archive'},{ic:'chat',t:'在线咨询',go:'chat'}],
+      summary:[{k:'今日体温',v:'36.5',u:'℃'},{k:'体重',v:'57.8',u:'kg'},{k:'疼痛评分',v:'2',u:'分'}],
+      recordTypes:['血压','体温','体重','疼痛','血糖'],
+      records:[
+        {type:'体温',v:'36.5',unit:'℃',time:'今天 08:10',tag:'正常',cls:'green'},
+        {type:'体重',v:'57.8',unit:'kg',time:'昨天 07:40',tag:'偏低',cls:'amber'},
+        {type:'疼痛',v:'2',unit:'分',time:'11-18 21:00',tag:'轻度',cls:'blue'},
+        {type:'血压',v:'118/76',unit:'mmHg',time:'11-18 08:00',tag:'正常',cls:'green'}
+      ],
+      follow:[
+        {date:'2026-10-25',t:'术后 6 个月随访',s:'已完成 · 肿瘤标志物正常',done:true},
+        {date:'2026-09-20',t:'化疗后疗效评估',s:'已完成 · 无明显不良反应',done:true},
+        {date:'2026-11-24',t:'术后 8 个月随访',s:'待完成 · 随访问卷 + 血常规 + 乳腺超声',done:false,go:'followForm'},
+        {date:'2026-12-22',t:'年度影像复查',s:'待预约 · 胸部 CT + 腹部超声',done:false}
+      ],
+      questions:[
+        {q:'近 1 周有无发热（体温 ≥38℃）？',o:['无','偶有','持续']},
+        {q:'有无新发或较前加重的疼痛？',o:['无','轻度','明显']},
+        {q:'进食量较上周是否减少？',o:['持平','略减','明显减少']},
+        {q:'有无恶心、呕吐或腹泻？',o:['无','偶有','频繁']},
+        {q:'术侧上肢活动是否受限？',o:['不受限','轻度受限','明显受限']},
+        {q:'是否按医嘱每日服用来曲唑？',o:['规律服用','偶尔漏服','已停药']}
+      ],
+      rx:{
+        name:'肿瘤营养与运动管理处方',code:'RX-T-20261026-018',
+        start:'2026-10-26',end:'2027-01-26',progress:72,
+        goals:[['体重','57.8 kg','目标 58–60 kg'],['每周运动','110 / 150 分钟','已完成 110 分钟'],['疼痛评分','2 分','目标 ≤3 分'],['白蛋白','40.2 g/L','目标 ≥38 g/L']],
+        monitor:[['体温','每日早晚各 1 次'],['体重','每周 2 次'],['血常规','每周期 1 次'],['疼痛评分','每日 1 次']],
+        diet:{kcal:'1600 kcal / 日',tips:'高蛋白软食、少量多餐，每日蛋白 1.2 g/kg；避免辛辣与过硬食物',menu:[['早餐','鸡蛋 1 个 + 小米粥 200 g + 牛奶 200 ml'],['午餐','软米饭 100 g + 清蒸鱼 80 g + 西兰花 100 g'],['加餐','酸奶 150 g + 香蕉半根'],['晚餐','南瓜粥 200 g + 鸡肉 60 g + 菠菜 100 g']]},
+        sport:[['快走','30 分钟','每周 5 次','低强度'],['八段锦','20 分钟','每周 3 次','低强度'],['弹力带抗阻','15 分钟','每周 2 次','中强度']],
+        learn:[['化疗期间的饮食要点','8 分钟','done'],['术后上肢功能锻炼','12 分钟','doing'],['复查指标怎么看','6 分钟','todo']]
+      },
+      exams:[
+        {t:'血常规',d:'2026-11-18',org:'',sum:'白细胞 3.2 ↓、血红蛋白 108 ↓，血小板正常',abn:true},
+        {t:'肿瘤标志物',d:'2026-10-25',org:'',sum:'CA15-3 22.4 U/mL、CEA 2.1 ng/mL，均在参考范围',abn:false},
+        {t:'乳腺超声',d:'2026-10-25',org:'',sum:'术区未见复发，对侧乳腺 BI-RADS 2 类',abn:false}
+      ],
+      meds:[
+        {n:'来曲唑片',s:'2.5 mg · 每日一次 · 晚餐后',left:'剩余 12 天'},
+        {n:'碳酸钙 D3 片',s:'1 片 · 每日一次 · 早餐后',left:'剩余 26 天'}
+      ],
+      courses:[
+        {t:'化疗期间的饮食要点',d:'8 分钟 · 图文',tag:'推荐'},
+        {t:'术后上肢功能锻炼',d:'12 分钟 · 视频',tag:'进行中'}
+      ],
+      msgs:[
+        {n:'肿瘤防治照护团队',s:'陈志远：报告已解读，指标平稳',t:'10:12',c:2,av:'团',go:'chat'},
+        {n:'陈志远 医生',s:'下次随访前请空腹完成血常规',t:'昨天',c:1,av:'陈',go:'chat'},
+        {n:'随访中心',s:'11 月 24 日随访提醒，请提前 10 分钟到院',t:'昨天',c:1,av:'随'},
+        {n:'用药提醒',s:'今晚 20:00 请服用来曲唑 2.5 mg',t:'昨天',c:0,av:'药'}
+      ],
+      chat:[
+        {who:'sys',text:'陈志远医生已将您加入「肿瘤防治照护团队」'},
+        {who:'doc',name:'陈志远',av:'陈',text:'林阿姨，11 月 18 日的血常规我看过了，白细胞 3.2 偏低，注意保暖，尽量少去人多的地方。',time:'10:12'},
+        {who:'me',text:'好的，那还需要加吃什么药吗？',time:'10:18'},
+        {who:'doc',name:'陈志远',av:'陈',text:'暂时不用加药，按原方案继续服用来曲唑，11 月 24 日门诊复查时我们再评估。',time:'10:21'},
+        {who:'nut',name:'王敏 营养师',av:'王',text:'今日饮食建议：早餐加 1 个鸡蛋，午餐清蒸鱼 80 g，保证每天蛋白摄入。',time:'10:40'}
+      ]
+    },
+    staff:{
+      hero:{label:'今日随访',badge:'在岗'},
+      todos:[
+        {ic:'user',t:'林淑华 · 术后 8 个月随访',s:'乳腺癌 · 高危 · 今日 10:30',tag:'高危',cls:'red',go:'patient',id:'p1'},
+        {ic:'user',t:'周明远 · 化疗后评估',s:'肺癌 · 中危 · 今日 11:00',tag:'中危',cls:'amber',go:'patient',id:'p2'},
+        {ic:'chart',t:'MDT 病例讨论（3 例）',s:'15:00 会议室 A · 待上会',tag:'待办',cls:'blue',go:'follow'},
+        {ic:'warn',t:'黄建平 · 检验异常',s:'血红蛋白 92 g/L · 低于参考范围',tag:'异常',cls:'red',go:'patient',id:'p6'}
+      ],
+      quick:[{ic:'plus',t:'记一记',act:'addRecord'},{ic:'arrow',t:'双向转诊',act:'toast'},{ic:'team',t:'MDT 会诊',act:'toast'},{ic:'chart',t:'工作统计',go:'me'}],
+      patients:[
+        {id:'p1',n:'林淑华',sex:'女',age:'54',diag:'乳腺癌 pT2N1M0 ⅡB 期',risk:'高风险',cls:'red',status:'住院',last:'2026-10-25',next:'2026-11-24',dept:'肿瘤内科',bed:'12 床',phone:'138****5520',todo:'术后 8 个月随访问卷',stage:'ⅡB 期'},
+        {id:'p2',n:'周明远',sex:'男',age:'62',diag:'肺癌 ⅢA 期',risk:'中风险',cls:'amber',status:'门诊',last:'2026-11-10',next:'2026-11-26',dept:'肿瘤内科',bed:'',phone:'139****3318',todo:'化疗后疗效评估',stage:'ⅢA 期'},
+        {id:'p3',n:'吴秀兰',sex:'女',age:'58',diag:'结直肠癌 ⅡA 期',risk:'低风险',cls:'green',status:'门诊',last:'2026-09-28',next:'2026-12-20',dept:'胃肠外科',bed:'',phone:'137****9042',todo:'年度影像复查',stage:'ⅡA 期'},
+        {id:'p4',n:'郑国强',sex:'男',age:'67',diag:'前列腺癌',risk:'中风险',cls:'amber',status:'门诊',last:'2026-10-30',next:'2026-11-28',dept:'泌尿外科',bed:'',phone:'136****7715',todo:'内分泌治疗随访',stage:'Ⅲ 期'},
+        {id:'p5',n:'陈慧',sex:'女',age:'45',diag:'甲状腺癌 术后',risk:'低风险',cls:'green',status:'门诊',last:'2026-11-02',next:'2027-01-05',dept:'甲状腺外科',bed:'',phone:'135****2260',todo:'颈部超声复查',stage:'Ⅰ 期'},
+        {id:'p6',n:'黄建平',sex:'男',age:'59',diag:'胃癌 ⅢB 期',risk:'高风险',cls:'red',status:'住院',last:'2026-11-15',next:'2026-11-21',dept:'肿瘤内科',bed:'08 床',phone:'138****4419',todo:'MDT 讨论 · 营养风险筛查',stage:'ⅢB 期'}
+      ],
+      queue:[
+        {t:'10:30',n:'林淑华',s:'术后 8 个月随访',tag:'待随访',cls:'amber',id:'p1'},
+        {t:'11:00',n:'周明远',s:'化疗后效果评估',tag:'待随访',cls:'amber',id:'p2'},
+        {t:'14:00',n:'黄建平',s:'MDT 前评估',tag:'待处理',cls:'red',id:'p6'},
+        {t:'15:30',n:'郑国强',s:'内分泌治疗随访',tag:'已完成',cls:'green',id:'p4'},
+        {t:'16:10',n:'吴秀兰',s:'年度复查提醒',tag:'已完成',cls:'green',id:'p3'}
+      ],
+      msgs:[
+        {n:'林淑华',s:'医生，我这两天有点乏力，需要提前复查吗？',t:'10:12',c:2,av:'林',pid:'p1'},
+        {n:'肿瘤照护团队群',s:'王敏：今日饮食建议已发送',t:'09:40',c:1,av:'团',go:'chat'},
+        {n:'周明远',s:'化疗后第 3 天，胃口还可以',t:'昨天',c:0,av:'周',pid:'p2'},
+        {n:'随访提醒',s:'今日 5 位患者待随访，2 位已超时',t:'昨天',c:1,av:'随'}
+      ],
+      chat:[
+        {who:'sys',text:'「肿瘤防治照护团队」群聊 · 成员 4 人'},
+        {who:'doc',name:'陈志远',av:'陈',text:'林阿姨的血常规已复核，白细胞偏低，先观察，24 日门诊复查。',time:'10:05'},
+        {who:'me',text:'收到，我把复查提醒和饮食建议一起发给她。',time:'10:08'},
+        {who:'nut',name:'王敏 营养师',av:'王',text:'饮食建议今天上午已推送，患者已查看。',time:'10:20'}
+      ]
+    }
+  },
+  chronic:{
+    patient:{
+      name:'王建国',sex:'男',age:'65 岁',initial:'王',
+      diag:'高血压 2 级（很高危）· 2 型糖尿病',stage:'病程 8 年 / 4 年',op:'',
+      phone:'139****6608',idcard:'3501********1618',blood:'B 型',allergy:'无',
+      addr:'测试市一市城东街道康宁小区 6 号楼 1 单元 301',
+      insurance:'居民医保 · 家庭医生签约已生效',habit:'吸烟 30 年（每日 10 支）· 口味偏咸 · 运动少',
+      hero:{label:'最近血压',value:'158/96',sub:'收缩压偏高 · 08:20 居家自测',badge:'血压偏高'},
+      metrics:[{k:'空腹血糖',v:'7.4',u:'mmol/L'},{k:'今日用药',v:'2',u:'/3 次'},{k:'下次随访',v:'11-21',u:''}],
+      tasks:[
+        {ic:'heart',t:'测量并记录血压',s:'早晚各一次 · 静坐 5 分钟后测量',tag:'今天',cls:'red',go:'record'},
+        {ic:'pill',t:'苯磺酸氨氯地平 5 mg',s:'每日一次 · 早餐后 · 已服用',tag:'已服',cls:'green',go:'record'},
+        {ic:'drop',t:'上传早餐后血糖',s:'空腹 7.4 mmol/L · 餐后待记录',tag:'待办',cls:'amber',go:'record'}
+      ],
+      quick:[{ic:'heart',t:'记录血压',go:'record'},{ic:'drop',t:'记录血糖',go:'record'},{ic:'cal',t:'随访预约',go:'follow'},{ic:'chat',t:'家庭医生',go:'chat'}],
+      summary:[{k:'今日血压',v:'158/96',u:'mmHg'},{k:'空腹血糖',v:'7.4',u:'mmol/L'},{k:'用药完成',v:'2',u:'/3 次'}],
+      recordTypes:['血压','血糖','糖化','体重','血氧','饮食','运动'],
+      records:[
+        {type:'血压',v:'158/96',unit:'mmHg',time:'今天 08:20',tag:'偏高',cls:'red'},
+        {type:'血糖',v:'7.4',unit:'mmol/L',time:'今天 07:10',tag:'偏高',cls:'amber'},
+        {type:'体重',v:'71.2',unit:'kg',time:'昨天 07:30',tag:'BMI 24.6',cls:'blue'},
+        {type:'血氧',v:'97',unit:'%',time:'11-18 21:00',tag:'正常',cls:'green'}
+      ],
+      follow:[
+        {date:'2026-10-20',t:'社区随访',s:'已完成 · 血压 152/94，调整用药',done:true},
+        {date:'2026-09-18',t:'糖化血红蛋白复查',s:'已完成 · HbA1c 7.2%',done:true},
+        {date:'2026-11-21',t:'慢病门诊复诊',s:'待完成 · 携带 7 天血压记录',done:false,go:'followForm'},
+        {date:'2026-12-20',t:'年度并发症筛查',s:'待预约 · 眼底 + 尿微量白蛋白',done:false}
+      ],
+      questions:[
+        {q:'近 1 周家庭血压平均值是否 ≥140/90 mmHg？',o:['否','偶尔','持续']},
+        {q:'有无头晕、心悸或视物模糊？',o:['无','偶有','明显']},
+        {q:'是否每天规律服用降压药？',o:['规律','偶尔漏服','已停药']},
+        {q:'近 1 周有无心慌、出冷汗等低血糖症状？',o:['无','1 次','≥2 次']},
+        {q:'每周运动是否达到 150 分钟？',o:['达到','不足','几乎不运动']},
+        {q:'每日食盐摄入是否控制在 5 g 以内？',o:['是','偏多','未控制']}
+      ],
+      rx:{
+        name:'高血压合并糖尿病管理处方',code:'RX-C-20261022-036',
+        start:'2026-10-22',end:'2027-01-22',progress:64,
+        goals:[['血压','158/96 mmHg','目标 <140/90'],['空腹血糖','7.4 mmol/L','目标 4.4–7.0'],['糖化血红蛋白','7.2%','目标 <7.0%'],['体重','71.2 kg','目标 68 kg']],
+        monitor:[['血压','每日早晚各 1 次'],['血糖','每周 3 天 · 7 个时点'],['体重','每周 1 次'],['足背动脉','每月 1 次']],
+        diet:{kcal:'1600 kcal / 日',tips:'低盐（<5 g/日）、低 GI、定时定量；戒烟限酒',menu:[['早餐','杂粮馒头 50 g + 鸡蛋 1 个 + 无糖豆浆 200 ml'],['午餐','糙米饭 75 g + 清炒鸡胸 60 g + 油麦菜 150 g'],['加餐','苹果半个'],['晚餐','荞麦面 60 g + 豆腐 80 g + 凉拌黄瓜 100 g']]},
+        sport:[['快走','30 分钟','每周 5 次','中等强度'],['太极拳','20 分钟','每周 3 次','低强度'],['弹力带训练','15 分钟','每周 2 次','中等强度']],
+        learn:[['低盐饮食怎么做','6 分钟','done'],['低血糖的识别与处理','7 分钟','todo'],['家庭血压测量规范','5 分钟','doing']]
+      },
+      exams:[
+        {t:'糖化血红蛋白',d:'2026-09-18',org:'',sum:'HbA1c 7.2%，较上次下降 0.3%',abn:true},
+        {t:'血脂四项',d:'2026-10-20',org:'',sum:'LDL-C 3.42 mmol/L ↑，其余正常',abn:true},
+        {t:'尿微量白蛋白',d:'2026-10-20',org:'',sum:'28 mg/g，轻度升高，建议 3 个月复查',abn:true},
+        {t:'眼底照相',d:'2026-06-12',org:'',sum:'双眼视网膜动脉硬化 Ⅰ 级，未见出血',abn:false}
+      ],
+      meds:[
+        {n:'苯磺酸氨氯地平片',s:'5 mg · 每日一次 · 早餐后',left:'剩余 9 天'},
+        {n:'二甲双胍缓释片',s:'0.5 g · 每日两次 · 餐后',left:'剩余 15 天'},
+        {n:'阿托伐他汀钙片',s:'20 mg · 每晚一次',left:'剩余 21 天'}
+      ],
+      courses:[
+        {t:'低盐饮食怎么做',d:'6 分钟 · 图文',tag:'推荐'},
+        {t:'低血糖的识别与处理',d:'7 分钟 · 视频',tag:'待学习'}
+      ],
+      msgs:[
+        {n:'慢病照护团队',s:'李静：血压仍偏高，按新方案服药',t:'09:40',c:2,av:'团',go:'chat'},
+        {n:'李静 家庭医生',s:'3 天后复测血压并回传，注意低盐饮食',t:'昨天',c:1,av:'李',go:'chat'},
+        {n:'随访提醒',s:'11 月 21 日慢病门诊复诊，请携带用药记录',t:'昨天',c:1,av:'随'},
+        {n:'用药提醒',s:'今晚 20:00 请服用二甲双胍 0.5 g',t:'昨天',c:0,av:'药'}
+      ],
+      chat:[
+        {who:'sys',text:'李静医生已将您加入「慢病照护团队」'},
+        {who:'doc',name:'李静',av:'李',text:'王叔，您这两天的血压还是偏高，氨氯地平先按每天一次继续，早上起床后静坐 5 分钟再测。',time:'09:40'},
+        {who:'me',text:'好的，我早上测的是 158/96，晚上还要再测一次吗？',time:'09:46'},
+        {who:'doc',name:'李静',av:'李',text:'对，早晚各一次，连续记录 7 天，11 月 21 日复诊时带过来。盐要再少一点。',time:'09:52'},
+        {who:'nur',name:'随访护士 赵婷',av:'赵',text:'已为您预约 11 月 21 日上午 9:30 的慢病门诊，到院直接取号即可。',time:'10:05'}
+      ]
+    },
+    staff:{
+      hero:{label:'今日随访',badge:'在岗'},
+      todos:[
+        {ic:'heart',t:'王建国 · 血压预警',s:'158/96 · 高血压合并糖尿病 · 高危',tag:'高危',cls:'red',go:'patient',id:'c1'},
+        {ic:'drop',t:'陈桂英 · 血糖异常',s:'空腹 9.1 mmol/L · 需复测',tag:'高危',cls:'red',go:'patient',id:'c2'},
+        {ic:'user',t:'林阿妹 · 季度随访',s:'高血压 · 规律随访 · 今日 11:00',tag:'中危',cls:'amber',go:'patient',id:'c3'},
+        {ic:'arrow',t:'双向转诊 · 2 例待接收',s:'测试市第二人民医院 → 本中心',tag:'待处理',cls:'blue',go:'follow'}
+      ],
+      quick:[{ic:'plus',t:'记一记',act:'addRecord'},{ic:'arrow',t:'双向转诊',act:'toast'},{ic:'users',t:'居民列表',go:'patients'},{ic:'chart',t:'工作统计',go:'me'}],
+      patients:[
+        {id:'c1',n:'王建国',sex:'男',age:'65',diag:'高血压 2 级 · 2 型糖尿病',risk:'高危',cls:'red',status:'门诊',last:'2026-10-20',next:'2026-11-21',dept:'全科门诊',bed:'',phone:'139****6608',todo:'血压复测 · 用药依从性评估',stage:'三级重点'},
+        {id:'c2',n:'陈桂英',sex:'女',age:'71',diag:'2 型糖尿病 · 血糖异常',risk:'高危',cls:'red',status:'门诊',last:'2026-10-15',next:'2026-11-20',dept:'全科门诊',bed:'',phone:'138****9926',todo:'空腹血糖复测',stage:'三级重点'},
+        {id:'c3',n:'林阿妹',sex:'女',age:'63',diag:'高血压 1 级',risk:'中危',cls:'amber',status:'门诊',last:'2026-11-11',next:'2027-02-11',dept:'全科门诊',bed:'',phone:'137****5581',todo:'季度随访',stage:'二级强化'},
+        {id:'c4',n:'张德福',sex:'男',age:'76',diag:'慢阻肺 · 稳定期',risk:'低危',cls:'green',status:'住院',last:'2026-10-08',next:'2026-12-08',dept:'呼吸内科',bed:'21 床',phone:'136****7734',todo:'肺功能复查',stage:'一级常规'},
+        {id:'c5',n:'赵美英',sex:'女',age:'58',diag:'冠心病 · 高血压',risk:'中危',cls:'amber',status:'门诊',last:'2026-11-05',next:'2026-12-05',dept:'心内科门诊',bed:'',phone:'135****1180',todo:'他汀依从性随访',stage:'二级强化'},
+        {id:'c6',n:'黄志强',sex:'男',age:'69',diag:'慢性肾脏病 3 期',risk:'中危',cls:'amber',status:'住院',last:'2026-11-12',next:'2026-11-27',dept:'肾内科',bed:'09 床',phone:'138****3305',todo:'肌酐与尿蛋白复查',stage:'二级强化'}
+      ],
+      queue:[
+        {t:'09:30',n:'王建国',s:'血压复测',tag:'待随访',cls:'red',id:'c1'},
+        {t:'10:00',n:'陈桂英',s:'血糖复查',tag:'待随访',cls:'amber',id:'c2'},
+        {t:'11:00',n:'林阿妹',s:'季度随访',tag:'待随访',cls:'amber',id:'c3'},
+        {t:'14:30',n:'赵美英',s:'用药指导',tag:'已完成',cls:'green',id:'c5'},
+        {t:'15:20',n:'张德福',s:'出院随访',tag:'已完成',cls:'green',id:'c4'}
+      ],
+      msgs:[
+        {n:'王建国',s:'医生，早上量的血压是 158/96，要紧吗？',t:'08:30',c:2,av:'王',pid:'c1'},
+        {n:'慢病照护团队群',s:'赵婷：21 日复诊已预约',t:'09:40',c:1,av:'团',go:'chat'},
+        {n:'陈桂英',s:'空腹血糖 9.1，最近吃得有点多',t:'昨天',c:0,av:'陈',pid:'c2'},
+        {n:'随访提醒',s:'今日 5 位居民待随访，1 位已超时',t:'昨天',c:1,av:'随'}
+      ],
+      chat:[
+        {who:'sys',text:'「慢病照护团队」群聊 · 成员 4 人'},
+        {who:'doc',name:'李静',av:'李',text:'王叔血压 158/96，先按原方案服药，连续记录 7 天。',time:'09:35'},
+        {who:'me',text:'复诊已约在 21 日上午 9:30，我再提醒他带用药记录。',time:'09:42'},
+        {who:'nur',name:'赵婷 随访护士',av:'赵',text:'血压记录已同步到居民档案，异常值已标红。',time:'09:50'}
+      ]
+    }
+  }
+};
+
+/* ============================================================
+   4. 状态与路由
+   ============================================================ */
+var ST={role:'patient',biz:'tumor',city:'c1',stack:[{r:'home',p:{}}],rxTab:'goal',filter:'全部'};
+var TABS={
+  patient:[['home','首页','home'],['record','记一记','plus'],['follow','随访','cal'],['msg','消息','chat'],['me','我的','user']],
+  staff:[['work','工作台','home'],['patients','患者','users'],['follow','随访','cal'],['msg','消息','chat'],['me','我的','user']]
+};
+function D(){return DATA[ST.biz];}
+function page(){return ST.stack[ST.stack.length-1];}
+function go(r,p){
+  if(!r)return;
+  ST.stack.push({r:r,p:p||{}});
+  render();
+}
+function back(){
+  if(ST.stack.length>1){ST.stack.pop();render();}
+  else toast('已在首页');
+}
+function resetStack(){ST.stack=[{r:TABS[ST.role][0][0],p:{}}];}
+
+/* 组件片段 */
+function hero(o){
+  return '<div class="hero"><div class="h-top"><span class="h-label">'+esc(o.label)+'</span><span class="badge">'+esc(o.badge)+'</span></div>'+
+    '<div class="h-val">'+esc(o.value)+(o.sub?'<small>'+esc(o.sub)+'</small>':'')+'</div>'+
+    '<div class="h-foot">'+esc(o.foot||'')+'</div>'+
+    (o.bar?'<div class="h-bar"><i style="width:'+o.bar+'%"></i></div>':'')+
+    (o.tags?'<div class="h-tags">'+o.tags.map(function(t){return '<span>'+esc(t)+'</span>';}).join('')+'</div>':'')+
+    '</div>';
+}
+function metrics(list){
+  return '<div class="metrics">'+list.map(function(m){
+    return '<div class="metric"><div class="k">'+esc(m.k)+'</div><div class="v">'+esc(m.v)+(m.u?'<small>'+esc(m.u)+'</small>':'')+'</div></div>';
+  }).join('')+'</div>';
+}
+function sec(title,extra){
+  return '<div class="sec"><h3>'+esc(title)+'</h3><span>'+(extra||'')+'</span></div>';
+}
+function row(o){
+  return '<div class="row" data-go="'+esc(o.go||'')+'"'+(o.id?' data-id="'+esc(o.id)+'"':'')+'>'+
+    '<div class="r-ic">'+ic(o.ic||'doc',16)+'</div>'+
+    '<div class="r-main"><div class="r-t">'+esc(o.t)+'</div>'+(o.s?'<div class="r-s">'+esc(o.s)+'</div>':'')+'</div>'+
+    (o.tag?'<span class="tag '+(o.cls||'gray')+'">'+esc(o.tag)+'</span>':'')+
+    (o.time?'<span class="r-time">'+esc(o.time)+'</span>':'')+
+    (o.chev?'<span class="chev">'+ic('chev',15)+'</span>':'')+
+    '</div>';
+}
+function ring(pct,color){
+  var r=29,c=2*Math.PI*r,off=c*(1-pct/100);
+  return '<svg class="ring-svg" width="72" height="72" viewBox="0 0 72 72">'+
+    '<circle cx="36" cy="36" r="'+r+'" fill="none" stroke="#EEF3F8" stroke-width="7"/>'+
+    '<circle cx="36" cy="36" r="'+r+'" fill="none" stroke="'+(color||'var(--acc)')+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 36 36)"/>'+
+    '<text x="36" y="38" text-anchor="middle" font-size="19" font-weight="700" fill="#1D3145" font-family="inherit">'+pct+'%</text>'+
+    '<text x="36" y="53" text-anchor="middle" font-size="9" fill="#93A4B3" font-family="inherit">执行进度</text>'+
+    '</svg>';
+}
+function sparkline(values,color,h){
+  h=h||52;
+  var w=100, max=Math.max.apply(null,values), min=Math.min.apply(null,values);
+  var span=(max-min)||1;
+  var pts=values.map(function(v,i){
+    var x=(w/(values.length-1))*i;
+    var y=h-6-((v-min)/span)*(h-16);
+    return [x,y];
+  });
+  var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(2)+','+p[1].toFixed(2);}).join(' ');
+  var area=d+' L'+w+','+h+' L0,'+h+' Z';
+  return '<svg class="chart" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" height="'+h+'">'+
+    '<path d="'+area+'" fill="'+(color||'var(--acc)')+'" opacity=".08"/>'+
+    '<path d="'+d+'" fill="none" stroke="'+(color||'var(--acc)')+'" stroke-width="1.6" stroke-linejoin="round"/>'+
+    '</svg>';
+}
+function kvs(list){
+  return list.map(function(x){
+    return '<div class="kv"><span class="k">'+esc(x[0])+'</span><span class="v">'+esc(x[1])+'</span></div>';
+  }).join('');
+}
+
+/* ============================================================
+   5. 渲染
+   ============================================================ */
+var screenEl,bodyEl,navTitleEl,navBackEl,tabbarEl,toastEl,composerEl;
+function $(id){return document.getElementById(id);}
+
+function renderTabs(){
+  var tabs=TABS[ST.role];
+  var cur=page().r;
+  var onTab=tabs.some(function(t){return t[0]===cur;});
+  var counts={patient:{msg:D().patient.msgs.filter(function(m){return m.c>0;}).length},staff:{msg:3}};
+  tabbarEl.style.display=onTab?'flex':'none';
+  tabbarEl.innerHTML=tabs.map(function(t){
+    var active=t[0]===cur;
+    var badge=(t[0]==='msg'&&counts[ST.role][t[0]])?'<span class="badge-dot">'+counts[ST.role][t[0]]+'</span>':'';
+    return '<div class="tab'+(active?' on':'')+'" data-tab="'+t[0]+'">'+ic(t[2],22,'1.6')+badge+'<span>'+t[1]+'</span></div>';
+  }).join('');
+  composerEl.style.display=(cur==='chat')?'flex':'none';
+}
+function render(){
+  var pg=page();
+  var def=PAGES[ST.role][pg.r];
+  if(!def){resetStack();pg=page();def=PAGES[ST.role][pg.r];}
+  var out=def(pg.p);
+  screenEl.setAttribute('data-biz',ST.biz);
+  navTitleEl.textContent=typeof out.t==='function'?out.t():out.t;
+  navBackEl.classList.toggle('hide',ST.stack.length<=1);
+  bodyEl.innerHTML='<div class="page">'+out.h+'</div>';
+  bodyEl.scrollTop=0;
+  renderTabs();
+  if(out.after)out.after();
+}
+
+/* ============================================================
+   6. 弹层与提示
+   ============================================================ */
+var toastTimer=null;
+function toast(msg){
+  toastEl.textContent=msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toastEl.classList.remove('show');},1900);
+}
+function closeSheet(){
+  var old=screenEl.querySelector('.mask');
+  if(old)old.remove();
+}
+function openSheet(html,onMount){
+  closeSheet();
+  var m=document.createElement('div');
+  m.className='mask';
+  m.innerHTML='<div class="sheet">'+html+'</div>';
+  screenEl.appendChild(m);
+  m.addEventListener('click',function(e){if(e.target===m)closeSheet();});
+  Array.prototype.forEach.call(m.querySelectorAll('[data-close]'),function(b){b.onclick=closeSheet;});
+  if(onMount)onMount(m);
+  return m;
+}
+
+/* ============================================================
+   7. 页面
+   ============================================================ */
+var PAGES={patient:{},staff:{}};
+
+function greet(){
+  var d=D().patient;
+  var line=ST.biz==='tumor'
+    ? ('术后第 8 个月 · 肿瘤内科随访')
+    : (R().district+' · 家庭医生签约');
+  return '<div class="greet"><div><div class="g-t">早上好，'+esc(d.name)+'</div>'+
+    '<div class="g-s">2026 年 11 月 20 日 星期五 · '+esc(line)+'</div></div>'+
+    '<div class="g-av">'+esc(d.initial)+'</div></div>';
+}
+function sGreet(){
+  var m=docOf(),s=STATS[ST.biz][ST.city];
+  var line=R().hospital+' · '+m.dept+' · '+m.title;
+  return '<div class="greet"><div><div class="g-t">早上好，'+esc(m.name)+'</div>'+
+    '<div class="g-s">'+esc(line)+'</div></div>'+
+    '<div class="g-av" style="border-radius:10px">'+esc(m.name.slice(0,1))+'</div></div>';
+}
+function quickGrid(list){
+  return '<div class="quick">'+list.map(function(q){
+    var attr;
+    if(q.act==='toast')attr=' data-toast="演示环境：该入口已预留，不发起真实业务"';
+    else if(q.act)attr=' data-sheet="'+q.act+'"';
+    else attr=' data-go="'+(q.go||'')+'"';
+    return '<div class="q-item"'+attr+'><div class="q-ic">'+ic(q.ic,17)+'</div><span>'+esc(q.t)+'</span></div>';
+  }).join('')+'</div>';
+}
+function msgRow(m){
+  return '<div class="row" data-go="chat">'+
+    '<div style="width:40px;height:40px;border-radius:11px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:0 0 40px">'+esc(m.av)+'</div>'+
+    '<div class="r-main"><div class="r-t">'+esc(m.n)+(m.c?'<span style="color:#E05A52;font-size:10px;margin-left:5px">'+m.c+'</span>':'')+'</div>'+
+    '<div class="r-s">'+esc(m.s)+'</div></div><span class="r-time">'+esc(m.t)+'</span></div>';
+}
+function taskRows(list){
+  return list.map(function(x){
+    return '<div class="row" data-go="'+esc(x.go||'')+'"><div class="r-ic">'+ic(x.ic,16)+'</div>'+
+      '<div class="r-main"><div class="r-t">'+esc(x.t)+'</div><div class="r-s">'+esc(x.s)+'</div></div>'+
+      '<span class="tag '+x.cls+'">'+esc(x.tag)+'</span></div>';
+  }).join('');
+}
+function examRows(list){
+  return list.map(function(x){
+    return '<div class="row" data-exam="1"><div class="r-ic">'+ic('doc',16)+'</div>'+
+      '<div class="r-main"><div class="r-t">'+esc(x.t)+' · '+esc(x.d)+'</div><div class="r-s">'+esc(x.org||R().hospital)+' · '+esc(x.sum)+'</div></div>'+
+      (x.abn?'<span class="tag red">异常</span>':'<span class="tag green">正常</span>')+'</div>';
+  }).join('');
+}
+
+/* ---------- 患者端：首页 ---------- */
+PAGES.patient.home=function(){
+  var d=D().patient,m=docOf();
+  var rx=d.rx;
+  var heroData=ST.biz==='tumor'
+    ? {label:'下次随访',value:'11月24日',sub:'距今天 4 天',badge:'随访中',foot:m.dept+'门诊 · '+m.name+' 医生 · 需空腹抽血',bar:Math.round(8/12*100)}
+    : {label:'最近血压',value:'158/96',sub:'mmHg · 08:20 居家自测',badge:'血压偏高',foot:'收缩压偏高 · 建议 30 分钟内静坐复测',bar:64};
+  var execHtml=ST.biz==='tumor'    ? [['饮食执行','28 / 30 天'],['运动完成','9 / 15 次'],['知识学习','4 / 6 节']]
+    : [['血压监测','12 / 14 次'],['饮食记录','9 / 14 天'],['运动完成','6 / 10 次']];
+  return {
+    t:ST.biz==='tumor'?'肿瘤健康管家':'慢病健康管家',
+    h:greet()+hero(heroData)+metrics(d.metrics)+
+      sec('今日任务',d.tasks.length+' 项')+
+      '<div class="card tight">'+taskRows(d.tasks)+'</div>'+
+      sec('快捷服务','常用')+quickGrid(d.quick)+
+      sec('管理处方','查看详情')+
+      '<div class="card tap" data-go="rx"><div class="ring-wrap">'+ring(rx.progress)+
+      '<div class="ring-info"><div style="font-size:12.5px;font-weight:600;color:#1D3145">'+esc(rx.name)+'</div>'+
+      '<div class="note" style="margin-top:4px">'+esc(rx.start)+' 开具 · 有效期至 '+esc(rx.end)+'</div>'+
+      execHtml.map(function(e){return '<div class="exec-line">'+esc(e[0])+'<span>'+esc(e[1])+'</span></div>';}).join('')+
+      '</div></div></div>'+
+      sec('健康知识','按病情推荐')+
+      '<div class="card tight">'+d.courses.map(function(c){
+        return '<div class="row" data-course="1"><div class="r-ic">'+ic('book',16)+'</div>'+
+          '<div class="r-main"><div class="r-t">'+esc(c.t)+'</div><div class="r-s">'+esc(c.d)+'</div></div>'+
+          '<span class="tag '+(c.tag==='进行中'?'amber':'blue')+'">'+esc(c.tag)+'</span></div>';
+      }).join('')+'</div>',
+    after:function(){bindInner();}
+  };
+};
+
+/* ---------- 患者端：记一记 ---------- */
+PAGES.patient.record=function(){
+  var d=D().patient;
+  var gridTypes=d.recordTypes.slice(0,4);
+  var typeIcon={'血压':'heart','血糖':'drop','体重':'scale','体温':'heart','疼痛':'warn','血氧':'drop','糖化':'drop','饮食':'food','运动':'run'};
+  return {
+    t:'记一记',
+    h:'<div class="card" style="padding:16px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:12.5px;font-weight:600;color:#1D3145">今日概览</div><div class="note">数据自动同步医护端</div></div>'+
+      '<div style="display:flex;gap:0;margin-top:12px">'+d.summary.map(function(s,i){
+        return '<div style="flex:1;text-align:center;'+(i?'border-left:.5px solid #EEF3F8':'')+'"><div style="font-size:19px;font-weight:700;color:#15293C">'+esc(s.v)+'<small style="font-size:9.5px;font-weight:400;color:#8A9BAA;margin-left:2px">'+esc(s.u)+'</small></div>'+
+          '<div style="font-size:10px;color:#8A9BAA;margin-top:5px">'+esc(s.k)+'</div></div>';
+      }).join('')+'</div></div>'+
+      sec('记录一项指标','点击录入')+
+      '<div class="quick" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px">'+gridTypes.map(function(t){
+        return '<div class="q-item" data-sheet="addRecord" data-type="'+esc(t)+'"><div class="q-ic">'+ic(typeIcon[t]||'plus',17)+'</div><span>'+esc(t)+'</span></div>';
+      }).join('')+'</div>'+
+      sec('今日记录',d.records.length+' 条')+
+      '<div class="card tight">'+d.records.map(function(r){
+        return '<div class="row" data-sheet="addRecord" data-type="'+esc(r.type)+'"><div class="r-ic">'+ic(typeIcon[r.type]||'doc',16)+'</div>'+
+          '<div class="r-main"><div class="r-t">'+esc(r.type)+' · '+esc(r.v)+' <small style="color:#8A9BAA;font-weight:400">'+esc(r.unit)+'</small></div>'+
+          '<div class="r-s">'+esc(r.time)+'</div></div><span class="tag '+r.cls+'">'+esc(r.tag)+'</span></div>';
+      }).join('')+'</div>'+
+      sec('用药打卡','今日 '+ (ST.biz==='tumor'?'2':'2') +' / '+(ST.biz==='tumor'?'2':'3')+' 次')+
+      '<div class="card tight">'+d.meds.map(function(m,i){
+        var done=i<2;
+        return '<div class="row"><div class="r-ic">'+ic('pill',16)+'</div><div class="r-main"><div class="r-t">'+esc(m.n)+'</div><div class="r-s">'+esc(m.s)+'</div></div>'+
+          '<span class="tag '+(done?'green':'amber')+'">'+(done?'已服':'待服')+'</span></div>';
+      }).join('')+'</div>'+
+      '<button class="btn ghost" data-toast="已打开拍照识药，演示环境不做识别">拍照识药</button>'+
+      '<div class="btn row2" style="margin-top:8px"><button class="ghost" data-toast="食材库（500+ 食物）· 演示环境仅展示入口，按重量匹配热量">食材库</button><button class="ghost" data-toast="运动库 · 演示环境仅展示入口，按时长匹配消耗热量与强度">运动库</button><button class="ghost" data-toast="药品库 · 含降糖药、胰岛素、降压药、降脂药，演示环境仅展示入口">药品库</button></div>',
+    after:bindInner
+  };
+};
+
+/* ---------- 患者端：随访 ---------- */
+PAGES.patient.follow=function(){
+  var d=D().patient;
+  return {
+    t:'随访管理',
+    h:'<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600;color:#1D3145">随访计划</div><span class="tag blue">共 '+d.follow.length+' 次</span></div>'+
+      '<div class="timeline" style="margin-top:14px">'+d.follow.map(function(f){
+        return '<div class="tl '+(f.done?'done':'')+'"><div class="tl-t">'+esc(f.date)+' · '+esc(f.t)+'</div><div class="tl-s">'+esc(f.s)+'</div>'+
+          (!f.done&&f.go?'<button class="btn ghost" style="height:34px;font-size:12px;margin-top:8px" data-go="'+f.go+'">去填写随访问卷</button>':'')+'</div>';
+      }).join('')+'</div></div>'+
+      sec('随访方式','按计划执行')+
+      '<div class="card"><div class="note" style="font-size:11px;line-height:1.75">门诊随访为主；行动不便时可申请家庭医生上门或视频随访。每次随访前请完成血压 / 血糖 / 体温自测并上传，随访结果将自动同步至'+esc(R().hospital)+'。</div>'+
+      '<div class="btn row2" style="margin-top:12px"><button class="ghost" data-toast="已提交上门随访申请，责任医生 24 小时内确认">申请上门随访</button><button class="main" data-toast="已提交时间调整申请">调整随访时间</button></div></div>'+
+      sec('随访提醒','自动推送')+
+      '<div class="card tight">'+
+      '<div class="row" data-toast="随访前 3 天将推送提醒"><div class="r-ic">'+ic('bell',16)+'</div><div class="r-main"><div class="r-t">随访前 3 天提醒</div><div class="r-s">微信服务通知 · 已开启</div></div><span class="tag green">已开启</span></div>'+
+      '<div class="row" data-toast="已开启随访结果通知"><div class="r-ic">'+ic('msg',16)+'</div><div class="r-main"><div class="r-t">随访结果通知</div><div class="r-s">医生解读后推送</div></div><span class="tag green">已开启</span></div></div>',
+    after:bindInner
+  };
+};
+
+/* ---------- 患者端：随访问卷 ---------- */
+PAGES.patient.followForm=function(p){
+  var d=D().patient;
+  ST.formAns=ST.formAns||{};
+  return {
+    t:'随访问卷',
+    h:'<div class="note" style="margin:2px 2px 10px">'+esc(d.name)+' · '+esc(R().hospital)+' · 2026 年 11 月 20 日</div>'+
+      '<div class="card" style="padding:14px"><div style="font-size:13px;font-weight:600;color:#1D3145">'+esc(ST.biz==='tumor'?'术后 8 个月随访问卷':'慢病季度随访问卷')+'</div>'+
+      '<div class="note" style="margin-top:5px">'+esc(d.name)+' · '+esc(d.diag)+' · 共 '+d.questions.length+' 题 · 约 3 分钟</div>'+
+      '<div class="progress" style="margin-top:10px"><i id="formBar" style="width:0%"></i></div></div>'+
+      d.questions.map(function(q,i){
+        return '<div class="card"><div style="font-size:12.5px;color:#1D3145;line-height:1.6;font-weight:500">'+(i+1)+'. '+esc(q.q)+'</div>'+
+          '<div class="radio-line" style="margin-top:11px" data-q="'+i+'">'+q.o.map(function(o,j){
+            return '<button data-opt="'+i+':'+j+'">'+esc(o)+'</button>';
+          }).join('')+'</div></div>';
+      }).join('')+
+      '<button class="btn" id="formSubmit" style="margin-top:4px">提交问卷</button>'+
+      '<div class="note" style="text-align:center;margin-top:10px">提交后数据自动上传至'+esc(R().hospital)+'慢病/肿瘤管理平台</div>',
+    after:function(){
+      bodyEl.querySelectorAll('[data-opt]').forEach(function(b){
+        b.onclick=function(){
+          var k=b.getAttribute('data-opt').split(':');
+          ST.formAns[k[0]]=+k[1];
+          var group=b.parentNode;
+          Array.prototype.forEach.call(group.children,function(c){c.classList.remove('on');});
+          b.classList.add('on');
+          var bar=$('formBar');
+          if(bar)bar.style.width=Math.round(Object.keys(ST.formAns).length/d.questions.length*100)+'%';
+        };
+      });
+      $('formSubmit').onclick=function(){
+        if(Object.keys(ST.formAns).length<d.questions.length){toast('还有 '+ (d.questions.length-Object.keys(ST.formAns).length) +' 题未作答');return;}
+        var score=Object.keys(ST.formAns).reduce(function(a,k){return a+ST.formAns[k];},0);
+        var level=score<=3?'低风险':(score<=6?'中风险':'高风险');
+        var cls=score<=3?'green':(score<=6?'amber':'red');
+        var fd=d.follow.filter(function(f){return !f.done;})[0];
+        if(fd){fd.done=true;fd.s='已完成 · 今日提交随访问卷';fd.go=null;}
+        openSheet('<div class="sh-t">问卷已提交</div><div class="sh-s">评估结果已同步至 '+esc(R().hospital)+' 照护团队</div>'+
+          '<div style="display:flex;align-items:center;gap:10px;padding:12px;background:#F8FAFD;border-radius:10px">'+
+          '<span class="tag '+cls+'" style="font-size:11px;padding:5px 10px">'+level+'</span>'+
+          '<div class="note" style="flex:1">得分 '+score+' 分。'+(score>6?'建议 24 小时内联系责任医生，可能需要提前复诊。':'按计划随访即可，注意记录每日症状变化。')+'</div></div>'+
+          '<div class="sh-f"><button class="sh-c" data-close>留在本页</button><button class="sh-ok" id="backFollow">返回随访</button></div>',
+          function(m){m.querySelector('#backFollow').onclick=function(){closeSheet();back();};});
+      };
+    }
+  };
+};
+
+/* ---------- 患者端：管理处方 ---------- */
+/* 演示台联动：WEB 端医生新下发的处方，推送到患者端后在此展示 */
+var RXPEND=null;
+function rxPendingHtml(){
+  if(!RXPEND)return '';
+  var pending=RXPEND.status==='pending';
+  var tagTxt=pending?'待接收':(RXPEND.status==='received'?'已接收 · 执行中':'已回传医护端');
+  var tagCls=pending?'amber':(RXPEND.status==='received'?'blue':'green');
+  return '<div class="card" style="border:1px solid #E4B268;background:#FFFBF2">'+
+    '<div style="display:flex;align-items:center;gap:8px"><span class="tag '+tagCls+'">'+tagTxt+'</span>'+
+    '<span class="note" style="margin:0">'+esc(RXPEND.doctor)+' 医生 · '+esc(RXPEND.time)+' 下发</span></div>'+
+    '<div style="font-size:13.5px;font-weight:600;color:#1D3145;margin-top:8px">'+esc(RXPEND.name)+'</div>'+
+    '<div class="note" style="margin-top:4px">'+esc(RXPEND.code)+' · '+esc(RXPEND.start)+' 至 '+esc(RXPEND.end)+'</div>'+
+    (RXPEND.items||[]).map(function(x){
+      return '<div class="kv" style="margin-top:7px"><span class="k">'+esc(x[0])+'</span><span class="v" style="font-weight:400;font-size:11.5px;line-height:1.55">'+esc(x[1])+'</span></div>';
+    }).join('')+
+    '<div class="btn row2" style="margin-top:11px">'+
+      (pending?'<button class="ghost" data-demo="rx-ignore">稍后处理</button><button class="main" data-demo="rx-accept">确认接收</button>'
+             :(RXPEND.status==='received'?'<button class="ghost" data-toast="已打开处方报告（演示）">查看报告</button><button class="main" data-demo="rx-exec">上报今日执行</button>'
+                                          :'<button class="ghost" data-go="record">继续记录</button><button class="main" data-demo="rx-again">查看回传状态</button>'))+
+    '</div></div>';
+}
+PAGES.patient.rx=function(){
+  var rx=D().patient.rx,m=docOf();
+  var tabs=[['goal','控制目标'],['monitor','监测方案'],['diet','饮食'],['sport','运动'],['learn','知识学习']];
+  var content='';
+  if(ST.rxTab==='goal'){
+    content='<div class="card">'+kvs(rx.goals.map(function(g){return [g[0],g[1]+' · '+g[2]];}))+
+      '<div class="note" style="margin-top:10px">目标范围依据指南与当前病情生成，责任医生可在线调整。</div></div>'+
+      '<button class="btn ghost" data-toast="已生成管理处方报告（PDF），演示环境不提供下载">生成处方报告</button>';
+  }else if(ST.rxTab==='monitor'){
+    content='<div class="card tight">'+rx.monitor.map(function(v){
+      return '<div class="row"><div class="r-ic">'+ic('clock',16)+'</div><div class="r-main"><div class="r-t">'+esc(v[0])+'</div><div class="r-s">'+esc(v[1])+'</div></div><span class="tag green">执行中</span></div>';
+    }).join('')+'</div>'+
+      '<div class="card"><div class="note">监测数据可手动记录或同步家用设备。连续 2 次异常将触发医护端预警并推送干预提醒。</div></div>'+
+      '<button class="btn" data-go="record">去记录指标</button>';
+  }else if(ST.rxTab==='diet'){
+    content='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:13px;font-weight:600;color:#1D3145">每日推荐摄入</div><span class="tag blue">'+esc(rx.diet.kcal)+'</span></div>'+
+      '<div class="note" style="margin-top:9px;line-height:1.7">'+esc(rx.diet.tips)+'</div></div>'+
+      '<div class="card">'+rx.diet.menu.map(function(x){
+        return '<div class="kv"><span class="k">'+esc(x[0])+'</span><span class="v" style="font-weight:400;font-size:11.5px;line-height:1.5">'+esc(x[1])+'</span></div>';
+      }).join('')+'</div>'+
+      '<button class="btn ghost" data-toast="已打开食物库（500+ 食物），演示环境仅展示入口">打开食物库 · 热量换算</button>';
+  }else if(ST.rxTab==='sport'){
+    content='<div class="card tight">'+rx.sport.map(function(s){
+      return '<div class="row"><div class="r-ic">'+ic('run',16)+'</div><div class="r-main"><div class="r-t">'+esc(s[0])+' · '+esc(s[1])+'</div><div class="r-s">'+esc(s[2])+'</div></div><span class="tag blue">'+esc(s[3])+'</span></div>';
+    }).join('')+'</div>'+
+      '<div class="card"><div class="note">运动前请热身 5 分钟；出现胸闷、气促、头晕应立即停止并联系责任医生。</div></div>'+
+      '<button class="btn ghost" data-go="record">记录今日运动</button>';
+  }else{
+    content='<div class="card tight">'+rx.learn.map(function(l){
+      var map={done:['已完成','green'],doing:['进行中','amber'],todo:['未开始','gray']};
+      var st=map[l[2]]||map.todo;
+      return '<div class="row" data-toast="打开课程：'+esc(l[0])+'"><div class="r-ic">'+ic('book',16)+'</div><div class="r-main"><div class="r-t">'+esc(l[0])+'</div><div class="r-s">'+esc(l[1])+'</div></div><span class="tag '+st[1]+'">'+st[0]+'</span></div>';
+    }).join('')+'</div>'+
+      '<div class="card"><div class="note">按处方计划完成全部课程后，知识学习执行进度将自动回传医护端。</div></div>';
+  }
+  return {
+    t:'管理处方',
+    h:rxPendingHtml()+'<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div style="flex:1"><div style="font-size:13px;font-weight:600;color:#1D3145;line-height:1.45">'+esc(rx.name)+'</div>'+
+      '<div class="note" style="margin-top:4px">'+esc(rx.code)+'</div><div class="note">'+esc(rx.start)+' 至 '+esc(rx.end)+' · 开具医生 '+esc(m.name)+'</div></div>'+ring(rx.progress)+'</div></div>'+
+      '<div class="seg-tabs">'+tabs.map(function(t){return '<button data-rxtab="'+t[0]+'" class="'+(ST.rxTab===t[0]?'on':'')+'">'+t[1]+'</button>';}).join('')+'</div>'+
+      content+
+      '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><div style="font-size:12.5px;font-weight:600;color:#1D3145">处方说明</div><span class="tag gray">已下发</span></div>'+
+      '<div class="note" style="line-height:1.75">本处方依据 '+esc(ST.biz==='tumor'?'CSCO 肿瘤营养治疗指南':'中国高血压防治指南')+' 与患者当前指标生成，'+esc(m.name)+' 医生已确认下发。执行中如出现不适，请通过「在线咨询」联系照护团队，勿自行调整用药。</div></div>'+
+      '<div class="btn row2" style="margin-top:2px"><button class="ghost" data-toast="已生成处方报告（演示）">打印处方</button><button class="main" data-go="chat">联系医生</button></div>',
+    after:bindInner
+  };
+};
+
+/* ---------- 患者端：消息 / 聊天 / 我的 / 档案 ---------- */
+PAGES.patient.msg=function(){
+  var d=D().patient;
+  var unread=d.msgs.filter(function(m){return m.c>0;}).length;
+  return {
+    t:'消息',
+    h:sec('全部消息',unread+' 条未读')+
+      '<div class="card tight">'+d.msgs.map(msgRow).join('')+'</div>'+
+      '<button class="btn ghost" data-toast="已全部标记为已读">全部标为已读</button>',
+    after:bindInner
+  };
+};
+PAGES.patient.chat=function(){
+  var d=D().patient;
+  return {
+    t:ST.biz==='tumor'?'肿瘤照护团队':'慢病照护团队',
+    h:chatHtml(d.chat,ST.biz==='tumor'?'肿瘤防治照护团队':'慢病照护团队'),
+    after:chatAfter
+  };
+};
+PAGES.patient.me=function(){
+  var d=D().patient,m=docOf();
+  var menu=[
+    {ic:'doc',t:'健康档案',s:'基本信息 · 诊断 · 检验 · 用药',go:'archive'},
+    {ic:'receipt',t:'我的处方',s:d.rx.name,go:'rx'},
+    {ic:'chart',t:'报告查看',s:d.exams.length+' 份检验检查报告',sheet:'reports'},
+    {ic:'scan',t:'筛查评估',s:'填写量表，评估自身风险等级',sheet:'screen'},
+    {ic:'team',t:'照护团队',s:m.name+' 医生 · 营养师 · 随访护士',go:'chat'},
+    {ic:'shield',t:'医保与授权',s:d.insurance,go:''},
+    {ic:'settings',t:'设置与帮助',s:'隐私、通知、在线客服',go:''}
+  ];
+  return {
+    t:'我的',
+    h:'<div class="card"><div class="profile" style="display:flex;align-items:center;gap:12px"><div class="avatar" style="width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,var(--acc),var(--acc-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:600">'+esc(d.initial)+'</div>'+
+      '<div style="flex:1"><div style="font-size:16px;font-weight:600;color:#15293C">'+esc(d.name)+'</div>'+
+      '<div class="note" style="margin-top:4px">'+esc(d.sex)+' · '+esc(d.age)+' · '+esc(d.diag)+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:7px"><span class="tag purple">'+esc(ST.biz==='tumor'?d.stage:d.stage)+'</span><span class="tag blue">'+esc(R().city)+'</span></div></div></div>'+
+      '<div class="strip" style="margin:14px 0 0"><div><div class="s-v">'+(ST.biz==='tumor'?'8':'6')+'</div><div class="s-k">随访记录</div></div><div><div class="s-v">1</div><div class="s-k">在效处方</div></div><div><div class="s-v">'+d.exams.length+'</div><div class="s-k">报告</div></div><div><div class="s-v">'+(ST.biz==='tumor'?'92':'86')+'%</div><div class="s-k">依从率</div></div></div></div>'+
+      '<div class="card tight">'+menu.map(function(x){
+        var attr=x.sheet?' data-sheet="'+x.sheet+'"':' data-go="'+(x.go||'')+'"';
+        return '<div class="row"'+attr+'><div class="r-ic">'+ic(x.ic,16)+'</div><div class="r-main"><div class="r-t">'+esc(x.t)+'</div><div class="r-s">'+esc(x.s)+'</div></div>'+
+          (x.go||x.sheet?ic('chev',14):'')+'</div>';
+      }).join('')+'</div>'+
+      '<button class="btn ghost" data-sheet="logout" style="margin-top:4px">退出登录</button>',
+    after:bindInner
+  };
+};
+PAGES.patient.archive=function(){
+  var d=D().patient,m=docOf();
+  return {
+    t:'健康档案',
+    h:'<div class="card"><div style="font-size:16px;font-weight:600;color:#15293C">'+esc(d.name)+' <span style="font-size:11px;font-weight:400;color:#8A9BAA;margin-left:6px">'+esc(d.sex)+' · '+esc(d.age)+'</span></div>'+
+      '<div style="display:flex;gap:6px;margin-top:9px"><span class="tag purple">'+esc(d.diag)+'</span><span class="tag blue">'+esc(d.stage)+'</span></div>'+
+      '<div class="note" style="margin-top:9px">档案号 T-2026-'+esc(String(1000+ST.city.charCodeAt(1)))+' · 建档 '+esc(R().hospital)+'</div></div>'+
+      sec('基本信息','')+
+      '<div class="card">'+kvs([
+        ['联系电话',d.phone],['身份证号',d.idcard],['ABO 血型',d.blood],['居住地址',R().city+' '+R().district+' '+R().road+' 3 号楼'],
+        ['医保情况',d.insurance],['过敏史',d.allergy],['生活习惯',d.habit]
+      ])+'</div>'+
+      sec('诊断与治疗','')+
+      '<div class="card">'+kvs([['主要诊断',d.diag],['分期 / 病程',d.stage],['手术 / 治疗',d.op||'内科药物治疗中'],['责任医生',m.name+' · '+m.dept]])+'</div>'+
+      sec('检验检查',d.exams.length+' 份')+
+      '<div class="card tight">'+examRows(d.exams)+'</div>'+
+      sec('用药记录',d.meds.length+' 种')+
+      '<div class="card tight">'+d.meds.map(function(x){
+        return '<div class="row"><div class="r-ic">'+ic('pill',16)+'</div><div class="r-main"><div class="r-t">'+esc(x.n)+'</div><div class="r-s">'+esc(x.s)+'</div></div><span class="tag gray">'+esc(x.left)+'</span></div>';
+      }).join('')+'</div>',
+    after:bindInner
+  };
+};
+
+/* ---------- 医护端：工作台 ---------- */
+PAGES.staff.work=function(){
+  var s=STATS[ST.biz][ST.city];
+  var pct=Math.round(s.done/s.total*100);
+  var heroData=ST.biz==='tumor'
+    ? {label:'今日随访',value:s.done+'/'+s.total,sub:'完成率 '+pct+'%',badge:'在岗',foot:'剩余 '+(s.total-s.done)+' 人待随访 · 今日 3 个半天门诊',bar:pct}
+    : {label:'今日随访',value:s.done+'/'+s.total,sub:'完成率 '+pct+'%',badge:'在岗',foot:'剩余 '+(s.total-s.done)+' 人待随访 · 待评估 '+s.eval+' 人',bar:pct};
+  var metricsData=ST.biz==='tumor'
+    ? [{k:'待评估',v:s.eval,u:'人'},{k:'高危患者',v:s.high,u:'人'},{k:'MDT 待办',v:s.mdt,u:'项'}]
+    : [{k:'在管居民',v:s.manage,u:'人'},{k:'待评估',v:s.eval,u:'人'},{k:'转诊待办',v:s.turn,u:'项'}];
+  return {
+    t:'医护工作台',
+    h:sGreet()+hero(heroData)+metrics(metricsData)+
+      sec('待办事项',D().staff.todos.length+' 项 · 优先处理')+
+      '<div class="card tight">'+taskRows(D().staff.todos)+'</div>'+
+      sec('快捷工作','常用')+quickGrid(D().staff.quick)+
+      sec('今日随访队列',s.total+' 项')+
+      '<div class="card tight">'+D().staff.queue.slice(0,4).map(function(q){
+        return '<div class="row" data-go="followForm" data-id="'+esc(q.id)+'"><div class="r-ic">'+ic('clock',16)+'</div>'+
+          '<div class="r-main"><div class="r-t">'+esc(q.t)+' · '+esc(q.n)+'</div><div class="r-s">'+esc(q.s)+'</div></div>'+
+          '<span class="tag '+q.cls+'">'+esc(q.tag)+'</span></div>';
+      }).join('')+'</div>'+
+      sec('本月完成情况','截至 11-20')+
+      '<div class="card">'+
+      [['随访完成率',ST.biz==='tumor'?92:88],['建档完整率',ST.biz==='tumor'?86:91],['指标控制达标率',ST.biz==='tumor'?78:72]].map(function(x){
+        return '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:#33475B;margin-bottom:6px"><span>'+x[0]+'</span><span style="color:#8A9BAA">'+x[1]+'%</span></div>'+
+          '<div class="progress"><i style="width:'+x[1]+'%"></i></div></div>';
+      }).join('')+'</div>',
+    after:bindInner
+  };
+};
+
+/* ---------- 医护端：患者列表 ---------- */
+PAGES.staff.patients=function(){
+  var list=D().staff.patients;
+  var filters=['全部','门诊','住院','高风险'];
+  return {
+    t:ST.biz==='tumor'?'患者管理':'居民管理',
+    h:'<div class="search">'+ic('scan',15)+'<input id="ptSearch" placeholder="搜索姓名 / 手机号 / 病种">'+ic('user',15)+'<button class="search-add" data-sheet="addPatient">＋ 新增</button></div>'+
+      '<div class="chip-scroll">'+filters.map(function(f){
+        return '<div class="chip '+(ST.filter===f?'on':'')+'" data-filter="'+esc(f)+'">'+esc(f)+'</div>';
+      }).join('')+'</div>'+
+      '<div class="card tight" id="ptList">'+patientRows('',ST.filter)+'</div>'+
+      '<div class="note" style="text-align:center;margin-top:12px">共 <b style="color:#42678A">'+list.length+'</b> 位在管'+(ST.biz==='tumor'?'患者':'居民')+' · 演示样例数据 · 更新于 16:38</div>',
+    after:function(){
+      var input=$('ptSearch');
+      if(input){
+        input.addEventListener('input',function(){renderPatientList(input.value);});
+        input.addEventListener('keydown',function(e){if(e.key==='Enter')renderPatientList(input.value);});
+      }
+      bindInner();
+    }
+  };
+};
+function patientRows(kw,filter){
+  filter=filter||ST.filter;
+  var list=D().staff.patients.filter(function(p){
+    var okF=filter==='全部'||filter==='高风险'&&p.risk==='高风险'||(filter==='门诊'||filter==='住院')&&p.status===filter;
+    var okK=!kw||p.n.indexOf(kw)>=0||p.diag.indexOf(kw)>=0||p.phone.indexOf(kw)>=0;
+    return okF&&okK;
+  });
+  if(!list.length)return '<div class="empty">'+ic('user',30)+'<p>没有匹配的'+(ST.biz==='tumor'?'患者':'居民')+'</p></div>';
+  return list.map(function(p){
+    return '<div class="row" data-go="patient" data-id="'+esc(p.id)+'">'+
+      '<div style="width:38px;height:38px;border-radius:11px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex:0 0 38px">'+esc(p.n.slice(0,1))+'</div>'+
+      '<div class="r-main"><div class="r-t">'+esc(p.n)+' <span style="font-size:10px;color:#8A9BAA;font-weight:400">'+esc(p.sex)+' · '+esc(p.age)+'</span></div>'+
+      '<div class="r-s">'+esc(p.diag)+'</div></div>'+
+      '<span class="tag '+p.cls+'">'+esc(p.risk)+'</span></div>';
+  }).join('');
+}
+function renderPatientList(kw){
+  var el=$('ptList');
+  if(el)el.innerHTML=patientRows(kw||'');
+}
+
+/* ---------- 医护端：患者详情 ---------- */
+PAGES.staff.patient=function(p){
+  var staff=D().staff;
+  var pt=staff.patients.filter(function(x){return x.id===p.id;})[0]||staff.patients[0];
+  var m=docOf();
+  var sop=ST.biz==='tumor'
+    ? [['风险评估','已完成 · 高危'],['档案完善','已完成 · 92%'],['异常指标处置','待处理 · 白细胞偏低'],['复查推荐','已完成 · 血常规'],['随访计划','执行中 · 第 8 个月']]
+    : [['风险评估','已完成 · 三级重点'],['档案完善','已完成 · 88%'],['指标异常处置','待处理 · 血压 158/96'],['并发症筛查','待预约 · 眼底'],['随访计划','执行中 · 每月 1 次']];
+  return {
+    t:pt.n,
+    h:'<div class="card"><div style="display:flex;gap:12px;align-items:flex-start"><div style="width:46px;height:46px;border-radius:14px;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;flex:0 0 46px">'+esc(pt.n.slice(0,1))+'</div>'+
+      '<div style="flex:1"><div style="font-size:16px;font-weight:600;color:#15293C">'+esc(pt.n)+' <span style="font-size:11px;font-weight:400;color:#8A9BAA">'+esc(pt.sex)+' · '+esc(pt.age)+'</span></div>'+
+      '<div class="note" style="margin-top:4px">'+esc(pt.diag)+'</div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px"><span class="tag '+pt.cls+'">'+esc(pt.risk)+'</span><span class="tag blue">'+esc(pt.status)+'</span><span class="tag gray">'+esc(pt.stage||'')+'</span></div></div></div>'+
+      '<div class="strip" style="margin:14px 0 0"><div><div class="s-v">8</div><div class="s-k">随访次数</div></div><div><div class="s-v">'+(ST.biz==='tumor'?'92':'86')+'%</div><div class="s-k">依从率</div></div><div><div class="s-v">'+(ST.biz==='tumor'?'3':'2')+'</div><div class="s-k">异常项</div></div><div><div class="s-v">'+esc(pt.dept.slice(0,2))+'</div><div class="s-k">科室</div></div></div></div>'+
+      '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:12.5px;font-weight:600;color:#1D3145">标准化'+(ST.biz==='tumor'?'诊疗':'管理')+' SOP</div><span class="tag amber">2 / 5 待处理</span></div>'+
+      '<div class="timeline" style="margin-top:13px">'+sop.map(function(x,i){
+        var done=!x[1].indexOf('待');
+        return '<div class="tl '+(i>2?'':'done')+'"><div class="tl-t">'+esc(x[0])+'</div><div class="tl-s">'+esc(x[1])+'</div></div>';
+      }).join('')+'</div></div>'+
+      sec('基本信息','')+
+      '<div class="card">'+kvs([
+        ['管理机构',R().hospital],['责任医生',m.name+' · '+m.dept],['联系方式',pt.phone],
+        ['病种 / 分期',pt.diag],['最近随访',pt.last],['下次随访',pt.next],['待办事项',pt.todo]
+      ])+'</div>'+
+      sec('最近检验','异常自动标红')+
+      '<div class="card tight">'+
+      (ST.biz==='tumor'
+        ? '<div class="row"><div class="r-ic">'+ic('doc',16)+'</div><div class="r-main"><div class="r-t">血常规 · 2026-11-18</div><div class="r-s">白细胞 3.2 ↓ · 血红蛋白 108 ↓</div></div><span class="tag red">异常</span></div>'+
+          '<div class="row"><div class="r-ic">'+ic('doc',16)+'</div><div class="r-main"><div class="r-t">肿瘤标志物 · 2026-10-25</div><div class="r-s">CA15-3 22.4 · CEA 2.1 · 正常</div></div><span class="tag green">正常</span></div>'
+        : '<div class="row"><div class="r-ic">'+ic('heart',16)+'</div><div class="r-main"><div class="r-t">家庭血压 · 2026-11-20</div><div class="r-s">08:20 · 158/96 mmHg</div></div><span class="tag red">偏高</span></div>'+
+          '<div class="row"><div class="r-ic">'+ic('drop',16)+'</div><div class="r-main"><div class="r-t">空腹血糖 · 2026-11-20</div><div class="r-s">07:10 · 7.4 mmol/L</div></div><span class="tag amber">偏高</span></div>')+
+      '</div>'+
+      '<div class="btn row2" style="margin-top:6px"><button class="ghost" data-go="chat">在线沟通</button><button class="main" data-go="followForm" data-id="'+esc(pt.id)+'">发起随访</button></div>',
+    after:bindInner
+  };
+};
+
+/* ---------- 医护端：随访任务 ---------- */
+PAGES.staff.follow=function(){
+  var s=STATS[ST.biz][ST.city],q=D().staff.queue;
+  var pct=Math.round(s.done/s.total*100);
+  return {
+    t:'随访任务',
+    h:'<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:13px;font-weight:600;color:#1D3145">今日随访进度</div><span class="tag '+(pct>=75?'green':'amber')+'">'+pct+'%</span></div>'+
+      '<div class="progress" style="margin-top:12px"><i style="width:'+pct+'%"></i></div>'+
+      '<div class="note" style="margin-top:9px">已完成 '+s.done+' 人 · 剩余 '+(s.total-s.done)+' 人 · 超时 1 人</div></div>'+
+      sec('随访队列',q.length+' 项')+
+      '<div class="card tight">'+q.map(function(x){
+        return '<div class="row" data-go="followForm" data-id="'+esc(x.id)+'"><div class="r-ic">'+ic('clock',16)+'</div>'+
+          '<div class="r-main"><div class="r-t">'+esc(x.t)+' · '+esc(x.n)+'</div><div class="r-s">'+esc(x.s)+'</div></div>'+
+          '<span class="tag '+x.cls+'">'+esc(x.tag)+'</span></div>';
+      }).join('')+'</div>'+
+      sec('随访模板','按病种推荐')+
+      '<div class="card tight">'+
+      (ST.biz==='tumor'
+        ? ['肺癌中高危人群风险评估','乳腺癌术后随访表','CINV 风险评估单','生活质量评估（QLQ-C30）']
+        : ['高血压公卫随访表','糖尿病并发症评估问卷','慢阻肺 CAT 评估','自我管理行为问卷']
+      ).map(function(t){
+        return '<div class="row" data-toast="已加载模板：'+esc(t)+'"><div class="r-ic">'+ic('doc',16)+'</div><div class="r-main"><div class="r-t">'+esc(t)+'</div><div class="r-s">系统内置 · 可自定义</div></div>'+ic('chev',14)+'</div>';
+      }).join('')+'</div>'+
+      '<button class="btn ghost" data-toast="已开始今日批量随访任务，剩余 '+ (s.total-s.done) +' 人已加入队列">开始批量随访</button>',
+    after:bindInner
+  };
+};
+
+/* ---------- 医护端：随访记录填写 ---------- */
+PAGES.staff.followForm=function(p){
+  var staff=D().staff;
+  var pt=staff.patients.filter(function(x){return x.id===p.id;})[0]||staff.patients[0];
+  ST.staffAns={mode:'门诊',adherence:'规律'};
+  return {
+    t:'随访记录',
+    h:'<div class="card" style="padding:13px"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:14px;font-weight:600;color:#15293C">'+esc(pt.n)+' <span style="font-size:11px;font-weight:400;color:#8A9BAA">'+esc(pt.sex)+' · '+esc(pt.age)+'</span></div>'+
+      '<div class="note" style="margin-top:4px">'+esc(pt.diag)+'</div></div><div style="text-align:right"><div class="note">本次随访</div><div style="font-size:12px;font-weight:600;color:#1D3145;margin-top:3px">'+esc(pt.todo)+'</div></div></div></div>'+
+      sec('随访方式','')+
+      '<div class="card"><div class="radio-line" id="modeGroup">'+['门诊','电话','视频'].map(function(x){
+        return '<button data-mode="'+esc(x)+'" class="'+(x==='门诊'?'on':'')+'">'+esc(x)+'随访</button>';
+      }).join('')+'</div></div>'+
+      sec('本次记录','自动带入最近一次数据')+
+      '<div class="card">'+
+      '<div class="form-item"><span class="lbl">收缩压 / 舒张压<small>mmHg</small></span><div style="display:flex;align-items:center;gap:6px"><input id="fSbp" type="number" value="'+(ST.biz==='chronic'?'150':'118')+'" style="width:56px;text-align:center"><span style="color:#C3CEDB">/</span><input id="fDbp" type="number" value="'+(ST.biz==='chronic'?'92':'76')+'" style="width:56px;text-align:center"></div></div>'+
+      '<div class="form-item"><span class="lbl">心率<small>次/分</small></span><input id="fHr" type="number" value="78"></div>'+
+      '<div class="form-item"><span class="lbl">空腹血糖<small>mmol/L</small></span><input id="fGlu" type="number" value="'+(ST.biz==='chronic'?'7.4':'5.4')+'"></div>'+
+      '<div class="form-item"><span class="lbl">用药依从性</span><div class="radio-line" id="adhGroup">'+['规律','间断','停药'].map(function(x){
+        return '<button data-adh="'+esc(x)+'" class="'+(x==='规律'?'on':'')+'">'+esc(x)+'</button>';
+      }).join('')+'</div></div>'+
+      '<div class="form-item"><span class="lbl">主要症状<small>可多选</small></span><div class="radio-line" id="symGroup">'+['无','乏力','疼痛','头晕'].map(function(x,i){
+        return '<button data-sym="'+esc(x)+'" class="'+(i===0?'on':'')+'">'+esc(x)+'</button>';
+      }).join('')+'</div></div>'+
+      '<div class="form-item"><span class="lbl">随访备注</span><input id="fNote" placeholder="请输入"></div>'+
+      '</div>'+
+      '<button class="btn" id="followSubmit" style="margin-top:6px">提交随访结果</button>'+
+      '<div class="note" style="text-align:center;margin-top:10px">提交后同步患者端、随访任务状态与工作台计数</div>',
+    after:function(){
+      bodyEl.querySelectorAll('[data-mode]').forEach(function(b){
+        b.onclick=function(){
+          ST.staffAns.mode=b.getAttribute('data-mode');
+          Array.prototype.forEach.call(b.parentNode.children,function(c){c.classList.remove('on');});
+          b.classList.add('on');
+        };
+      });
+      bodyEl.querySelectorAll('[data-adh]').forEach(function(b){
+        b.onclick=function(){
+          ST.staffAns.adherence=b.getAttribute('data-adh');
+          Array.prototype.forEach.call(b.parentNode.children,function(c){c.classList.remove('on');});
+          b.classList.add('on');
+        };
+      });
+      bodyEl.querySelectorAll('[data-sym]').forEach(function(b){
+        b.onclick=function(){b.classList.toggle('on');};
+      });
+      $('followSubmit').onclick=function(){
+        var sbp=$('fSbp').value,dbo=$('fDbp').value,note=$('fNote').value;
+        if(!sbp&&ST.biz==='chronic'){toast('请填写本次血压');return;}
+        if(!sbp&&ST.biz==='tumor'&&!$('fGlu').value){toast('请至少填写一项体征数据');return;}
+        var item=staff.queue.filter(function(x){return x.id===pt.id&&x.tag!=='已完成';})[0];
+        if(item){item.tag='已完成';item.cls='green';}
+        STATS[ST.biz][ST.city].done=Math.min(STATS[ST.biz][ST.city].done+1,STATS[ST.biz][ST.city].total);
+        if(note)pt.todo=note.length>14?note.slice(0,14)+'…':note;
+        openSheet('<div class="sh-t">随访已提交</div><div class="sh-s">'+esc(pt.n)+' · '+esc(ST.staffAns.mode)+'随访 · 用药'+esc(ST.staffAns.adherence)+'</div>'+
+          '<div class="card flat" style="margin:0;background:#F8FAFD">'+kvs([['血压',(sbp||'—')+' / '+(dbo||'—')+' mmHg'],['心率',($('fHr').value||'—')+' 次/分'],['空腹血糖',($('fGlu').value||'—')+' mmol/L']])+'</div>'+
+          '<div class="sh-f"><button class="sh-c" data-close>继续查看</button><button class="sh-ok" id="backQueue">返回队列</button></div>',
+          function(m){
+            m.querySelector('#backQueue').onclick=function(){
+              closeSheet();
+              ST.stack=[{r:'follow',p:{}}];
+              render();
+              toast('随访结果已同步至患者端');
+            };
+          });
+      };
+    }
+  };
+};
+
+/* ---------- 医护端：消息 / 聊天 / 我的 ---------- */
+PAGES.staff.msg=function(){
+  var d=D().staff;
+  return {
+    t:'消息',
+    h:sec('会话','3 条未读')+'<div class="card tight">'+d.msgs.map(msgRow).join('')+'</div>'+
+      '<button class="btn ghost" data-toast="已全部标记为已读">全部标为已读</button>',
+    after:bindInner
+  };
+};
+PAGES.staff.chat=function(){
+  return {
+    t:'照护团队群聊',
+    h:chatHtml(D().staff.chat,ST.biz==='tumor'?'肿瘤防治照护团队':'慢病照护团队'),
+    after:chatAfter
+  };
+};
+PAGES.staff.me=function(){
+  var m=docOf(),s=STATS[ST.biz][ST.city];
+  var menu=[
+    {ic:'chart',t:'工作统计',s:'本月随访 '+(ST.biz==='tumor'?86:128)+' 人次',toast:'演示环境：统计明细在 WEB 端查看'},
+    {ic:'team',t:'团队协作',s:ST.biz==='tumor'?'肿瘤内科 8 人':'全科团队 6 人',toast:'演示环境：团队管理在 WEB 端配置'},
+    {ic:'cal',t:'排班与门诊',s:'本周 3 个半天门诊',toast:'演示环境：排班由 HIS 同步'},
+    {ic:'shield',t:'权限与安全',s:'主治医师权限 · 数据范围：本院',toast:'演示环境：权限由机构管理员配置'},
+    {ic:'settings',t:'设置与帮助',s:'院内支持 8001',toast:'演示环境：客服入口占位'}
+  ];
+  return {
+    t:'我的',
+    h:'<div class="card"><div style="display:flex;gap:12px;align-items:center"><div style="width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,var(--acc),var(--acc-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600">'+esc(m.name.slice(0,1))+'</div>'+
+      '<div style="flex:1"><div style="font-size:16px;font-weight:600;color:#15293C">'+esc(m.name)+'</div>'+
+      '<div class="note" style="margin-top:4px">'+esc(R().hospital)+'</div>'+
+      '<div class="note">'+esc(m.dept)+' · '+esc(m.title)+'</div></div><span class="tag green">在岗</span></div>'+
+      '<div class="strip" style="margin:14px 0 0"><div><div class="s-v">'+s.done+'</div><div class="s-k">今日随访</div></div><div><div class="s-v">'+(ST.biz==='tumor'?'592':'1,286')+'</div><div class="s-k">在管'+ (ST.biz==='tumor'?'患者':'居民') +'</div></div><div><div class="s-v">'+(ST.biz==='tumor'?'8':'6')+'</div><div class="s-k">今日建档</div></div><div><div class="s-v">'+s.eval+'</div><div class="s-k">待评估</div></div></div></div>'+
+      '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><div style="font-size:12.5px;font-weight:600;color:#1D3145">我的服务二维码</div><span class="tag blue">患者扫码添加</span></div>'+
+      qrHtml()+
+      '<div class="note" style="text-align:center;margin-top:10px">'+esc(m.name)+' · '+esc(R().hospital)+'</div>'+
+      '<button class="btn ghost" style="margin-top:12px" data-toast="二维码已放大展示（演示）">保存二维码</button></div>'+
+      sec('在线服务时间','')+
+      '<div class="card tight">'+
+      '<div class="row" data-toast="服务时间设置（演示）"><div class="r-ic">'+ic('clock',16)+'</div><div class="r-main"><div class="r-t">工作日 08:00–18:00</div><div class="r-s">非服务时间消息转交值班医生</div></div><span class="tag green">已开启</span></div>'+
+      '<div class="row" data-toast="消息提醒已开启"><div class="r-ic">'+ic('bell',16)+'</div><div class="r-main"><div class="r-t">随访任务提醒</div><div class="r-s">任务到期前 1 天推送</div></div><span class="tag green">已开启</span></div></div>'+
+      '<div class="card tight">'+menu.map(function(x){
+        return '<div class="row" data-toast="'+esc(x.toast)+'"><div class="r-ic">'+ic(x.ic,16)+'</div><div class="r-main"><div class="r-t">'+esc(x.t)+'</div><div class="r-s">'+esc(x.s)+'</div></div>'+ic('chev',14)+'</div>';
+      }).join('')+'</div>'+
+      '<button class="btn ghost" data-sheet="staffLogin" style="margin-bottom:8px">手机号登录 / 切换账号</button>'+
+      '<button class="btn ghost" data-sheet="logout">退出登录</button>',
+    after:bindInner
+  };
+};
+
+/* ---------- 公共：聊天 ---------- */
+function chatHtml(list,title){
+  var html='<div class="msg-group"><span>2026-11-20 · '+esc(title)+'</span></div>';
+  list.forEach(function(m){
+    if(m.who==='sys'){html+='<div style="text-align:center;margin:4px 0 12px"><span style="font-size:10px;color:#98A8B6">'+esc(m.text)+'</span></div>';return;}
+    var me=m.who==='me';
+    html+='<div class="bubble-row'+(me?' me':'')+'"><div class="bubble-av">'+esc(me?'我':m.av)+'</div>'+
+      '<div class="bubble-wrap"><div class="bubble-name">'+esc(me?'我':m.name)+'</div>'+
+      '<div class="bubble">'+esc(m.text)+'</div><div class="bubble-time">'+esc(m.time||'')+'</div></div></div>';
+  });
+  return html;
+}
+function chatAfter(){
+  bodyEl.scrollTop=bodyEl.scrollHeight;
+}
+function sendChat(){
+  var input=$('chatInput');
+  if(!input)return;
+  var v=input.value.trim();
+  if(!v){toast('请输入消息内容');return;}
+  var now=new Date();
+  var tm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  D()[ST.role].chat.push({who:'me',text:v,time:tm});
+  demoPost('chat:reply',{text:v,role:ST.role});
+  input.value='';
+  render();
+  chatAfter();
+  toast('消息已发送');
+}
+
+/* ---------- 记录录入弹层 ---------- */
+var REC_META={
+  '血压':{a:'收缩压',b:'舒张压',unit:'mmHg',type:'bp'},
+  '血糖':{a:'血糖值',b:'测量时段',unit:'mmol/L',btype:'text',bdef:'空腹'},
+  '体重':{a:'体重',unit:'kg'},
+  '体温':{a:'体温',unit:'℃'},
+  '疼痛':{a:'疼痛评分',b:'疼痛部位',unit:'分',btype:'text',bdef:'术区'},
+  '血氧':{a:'血氧饱和度',unit:'%'},
+  '糖化':{a:'糖化血红蛋白',b:'检查日期',unit:'%',btype:'text',bdef:'今天'},
+  '饮食':{a:'摄入热量',b:'食物名称',unit:'kcal',btype:'text',bdef:'午餐'},
+  '运动':{a:'消耗热量',b:'运动名称',unit:'kcal',btype:'text',bdef:'快走'}
+};
+function recFormHtml(type){
+  var m=REC_META[type]||REC_META['血压'];
+  var form='';
+  if(m.type==='bp'){
+    form='<div class="form-item"><span class="lbl">收缩压 / 舒张压<small>mmHg</small></span><div style="display:flex;align-items:center;gap:6px"><input id="r1" type="number" placeholder="'+(ST.biz==='chronic'?'158':'118')+'" style="width:56px;text-align:center"><span style="color:#C3CEDB">/</span><input id="r2" type="number" placeholder="'+(ST.biz==='chronic'?'96':'76')+'" style="width:56px;text-align:center"></div></div>'+
+      '<div class="form-item"><span class="lbl">心率<small>次/分</small></span><input id="r3" type="number" placeholder="78"></div>';
+  }else{
+    form='<div class="form-item"><span class="lbl">'+esc(m.a)+'<small>'+esc(m.unit)+'</small></span><input id="r1" type="number" placeholder="'+ (type==='体温'?'36.5':type==='体重'?'58':type==='血氧'?'97':type==='血糖'?'6.8':type==='糖化'?'7.2':'30') +'"></div>';
+    if(m.btype==='text'){
+      form+='<div class="form-item"><span class="lbl">'+esc(m.b)+'</span><input id="r2" type="text" value="'+esc(m.bdef||'')+'"></div>';
+    }
+  }
+  return form;
+}
+function openRecordSheet(type){
+  var d=D().patient;
+  var types=d.recordTypes;
+  if(!type)type=types[0];
+  openSheet('<div class="sh-t">记录健康指标</div><div class="sh-s">数据将同步至照护团队与'+esc(R().hospital)+'</div>'+
+    '<div class="radio-line" id="recTypes">'+types.map(function(t){
+      return '<button data-rtype="'+esc(t)+'" class="'+(t===type?'on':'')+'">'+esc(t)+'</button>';
+    }).join('')+'</div>'+
+    '<div id="recForm" style="margin-top:6px">'+recFormHtml(type)+'</div>'+
+    '<div class="sh-f"><button class="sh-c" data-close>取消</button><button class="sh-ok" id="recSave">保存记录</button></div>',
+    function(mask){
+      mask.querySelectorAll('[data-rtype]').forEach(function(b){
+        b.onclick=function(){
+          type=b.getAttribute('data-rtype');
+          Array.prototype.forEach.call(b.parentNode.children,function(c){c.classList.remove('on');});
+          b.classList.add('on');
+          mask.querySelector('#recForm').innerHTML=recFormHtml(type);
+        };
+      });
+      mask.querySelector('#recSave').onclick=function(){
+        var meta=REC_META[type]||REC_META['血压'];
+        var v1=mask.querySelector('#r1').value.trim();
+        var v2=mask.querySelector('#r2')?mask.querySelector('#r2').value.trim():'';
+        if(!v1){toast('请输入数值');return;}
+        var value=meta.type==='bp'?(v1+'/'+(v2||'—')):v1;
+        var now=new Date();
+        var tm='今天 '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+        d.records.unshift({type:type,v:value,unit:meta.unit,time:tm,tag:'已记录',cls:'blue'});
+        closeSheet();
+        toast(type+' 已记录 · 已同步医护端');
+        render();
+      };
+    });
+}
+/* ---------- 其他弹层：报告 / 筛查 ---------- */
+function openReports(){
+  var d=D().patient;
+  openSheet('<div class="sh-t">检验检查报告</div><div class="sh-s">'+esc(R().hospital)+' · 最近 3 个月</div>'+
+    d.exams.map(function(x){
+      return '<div class="card flat" style="margin:0 0 8px;background:#F8FAFD"><div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:12.5px;font-weight:600;color:#1D3145">'+esc(x.t)+'</div><span class="tag '+(x.abn?'red':'green')+'">'+(x.abn?'异常':'正常')+'</span></div>'+
+        '<div class="note" style="margin-top:6px;line-height:1.6">'+esc(x.d)+' · '+esc(x.sum)+'</div></div>';
+    }).join('')+
+    '<div class="sh-f"><button class="sh-c" data-close>关闭</button><button class="sh-ok" data-toast="报告原文需在院内系统调阅（演示）">查看原文</button></div>');
+}
+function openScreenSheet(){
+  var qs=ST.biz==='tumor'
+    ? [{q:'是否有肿瘤家族史（直系亲属）？'},{q:'近 3 个月是否出现不明原因体重下降？'},{q:'是否有长期吸烟史（≥20 包年）？'},{q:'近期体检是否有肿瘤标志物异常？'}]
+    : [{q:'近 1 周血压是否多次 ≥140/90 mmHg？'},{q:'空腹血糖是否 ≥7.0 mmol/L？'},{q:'是否有直系亲属早发心血管病史？'},{q:'是否长期吸烟或每日饮酒？'}];
+  ST.screenAns={};
+  openSheet('<div class="sh-t">'+esc(ST.biz==='tumor'?'肿瘤风险自评':'慢病风险自评')+'</div><div class="sh-s">4 道题 · 结果仅供筛查参考，需医生复核</div>'+
+    qs.map(function(x,i){
+      return '<div style="margin-bottom:12px"><div style="font-size:12.5px;color:#1D3145;line-height:1.55">'+(i+1)+'. '+esc(x.q)+'</div>'+
+        '<div class="radio-line" style="margin-top:8px" data-sq="'+i+'"><button data-sopt="'+i+':0">否</button><button data-sopt="'+i+':1">是</button></div></div>';
+    }).join('')+
+    '<div class="sh-f"><button class="sh-c" data-close>取消</button><button class="sh-ok" id="screenSubmit">查看结果</button></div>',
+    function(mask){
+      mask.querySelectorAll('[data-sopt]').forEach(function(b){
+        b.onclick=function(){
+          var k=b.getAttribute('data-sopt').split(':');
+          ST.screenAns[k[0]]=+k[1];
+          Array.prototype.forEach.call(b.parentNode.children,function(c){c.classList.remove('on');});
+          b.classList.add('on');
+        };
+      });
+      mask.querySelector('#screenSubmit').onclick=function(){
+        if(Object.keys(ST.screenAns).length<qs.length){toast('请完成全部 4 道题');return;}
+        var score=Object.keys(ST.screenAns).reduce(function(a,k){return a+ST.screenAns[k];},0);
+        var level=score>=3?'高风险':(score===2?'中风险':'低风险');
+        var cls=score>=3?'red':(score===2?'amber':'green');
+        var sheet=mask.querySelector('.sheet');
+        sheet.innerHTML='<div class="sh-t">评估结果</div><div class="sh-s">已提交至'+esc(R().hospital)+'筛查池</div>'+
+          '<div style="text-align:center;padding:8px 0 4px"><span class="tag '+cls+'" style="font-size:15px;padding:7px 16px">'+level+'</span>'+
+          '<div style="font-size:34px;font-weight:700;color:#15293C;margin-top:12px">'+score+'<small style="font-size:12px;color:#8A9BAA;font-weight:400"> / 4 分</small></div>'+
+          '<div class="note" style="margin-top:8px">'+(score>=3?'建议 2 周内到专科门诊完成进一步检查，医护端将收到高危提醒。':(score===2?'建议 3 个月内完成一次专项筛查，并保持随访。':'暂无高危因素，建议每年常规体检。'))+'</div></div>'+
+          '<div class="sh-f"><button class="sh-ok" id="screenDone">我知道了</button></div>';
+        sheet.querySelector('#screenDone').onclick=closeSheet;
+      };
+    });
+}
+/* ---------- 医护端：新增患者 / 手机号登录（演示占位） ---------- */
+function openAddPatient(){
+  var isTumor=ST.biz==='tumor';
+  openSheet('<div class="sh-t">新增'+(isTumor?'患者':'居民')+'</div><div class="sh-s">录入基础信息后纳入'+(isTumor?'肿瘤':'慢病')+'管理队列，跨系统双管将自动校验</div>'+
+    '<div class="card" style="padding:0 14px">'+
+    '<div class="form-item"><span class="lbl">姓名</span><input id="apName" type="text" placeholder="请输入姓名"></div>'+
+    '<div class="form-item"><span class="lbl">性别</span><input id="apSex" type="text" placeholder="男 / 女"></div>'+
+    '<div class="form-item"><span class="lbl">年龄</span><input id="apAge" type="number" placeholder="请输入年龄"></div>'+
+    '<div class="form-item"><span class="lbl">手机号</span><input id="apPhone" type="tel" placeholder="请输入手机号"></div>'+
+    '<div class="form-item"><span class="lbl">病种 / 队列</span><input id="apDiag" type="text" placeholder="'+(isTumor?'如：肺癌 高危人群':'如：高血压 2 级')+'"></div>'+
+    '</div>'+
+    '<div class="sh-f"><button class="sh-c" data-close>取消</button><button class="sh-ok" id="apSave">保存并纳入管理</button></div>',
+    function(m){
+      m.querySelector('#apSave').onclick=function(){
+        var name=m.querySelector('#apName').value.trim();
+        if(!name){toast('请输入姓名');return;}
+        closeSheet();
+        toast('已保存「'+name+'」并加入待入组队列（演示）');
+      };
+    });
+}
+function openStaffLogin(){
+  openSheet('<div class="sh-t">医护端登录</div><div class="sh-s">使用个人手机号登录，验证码由短信下发（演示环境免登录）</div>'+
+    '<div class="card" style="padding:0 14px">'+
+    '<div class="form-item"><span class="lbl">手机号</span><input id="lgPhone" type="tel" placeholder="请输入手机号"></div>'+
+    '<div class="form-item"><span class="lbl">验证码</span><input id="lgCode" type="text" placeholder="6 位短信验证码"></div>'+
+    '</div>'+
+    '<div class="sh-f"><button class="sh-c" data-close>取消</button><button class="sh-ok" id="lgSave">登录</button></div>',
+    function(m){
+      m.querySelector('#lgSave').onclick=function(){
+        var ph=m.querySelector('#lgPhone').value.trim();
+        if(!ph){toast('请输入手机号');return;}
+        closeSheet();
+        toast('登录成功（演示环境）· '+esc(ph));
+      };
+    });
+}
+function bindInner(){
+  bodyEl.querySelectorAll('[data-exam]').forEach(function(el){
+    el.onclick=function(){toast('打开报告详情：'+ (el.querySelector('.r-t')?el.querySelector('.r-t').textContent:'检验报告'));};
+  });
+  bodyEl.querySelectorAll('[data-course]').forEach(function(el){
+    el.onclick=function(){toast('打开课程：'+(el.querySelector('.r-t')?el.querySelector('.r-t').textContent:''));};
+  });
+}
+
+/* ---------- 二维码（示意） ---------- */
+function qrHtml(){
+  var seed=(ST.city==='c1'?3:ST.city==='c2'?7:11)*(ST.biz==='tumor'?5:9);
+  var out='';
+  for(var y=0;y<21;y++){
+    for(var x=0;x<21;x++){
+      var on;
+      var inF=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);
+      if(inF){
+        var fx=x<7?x:(x-14),fy=y<7?y:(y-14);
+        on=(fx===0||fx===6||fy===0||fy===6||(fx>1&&fx<5&&fy>1&&fy<5));
+      }else{
+        on=((x*37+y*91+seed*53)%97)<46;
+      }
+      out+='<i style="background:'+(on?'#16202B':'#fff')+'"></i>';
+    }
+  }
+  return '<div class="qr">'+out+'</div>';
+}
+
+/* ============================================================
+   8. 全局事件
+   ============================================================ */
+document.addEventListener('click',function(e){
+  var el;
+  if((el=e.target.closest('#navBack'))){back();return;}
+  if((el=e.target.closest('#capsule'))){
+    openSheet('<div class="sh-t">小程序菜单</div><div class="sh-s">演示环境仅保留菜单占位，分享与收藏不触发真实操作</div><div class="sh-f"><button class="sh-c" data-close>关闭</button><button class="sh-ok" data-close>我知道了</button></div>');
+    return;
+  }
+  if((el=e.target.closest('[data-back]'))){back();return;}
+  if((el=e.target.closest('[data-tab]'))){
+    ST.stack=[{r:el.getAttribute('data-tab'),p:{}}];
+    render();
+    return;
+  }
+  if((el=e.target.closest('[data-filter]'))){
+    ST.filter=el.getAttribute('data-filter');
+    render();
+    return;
+  }
+  if((el=e.target.closest('[data-rxtab]'))){
+    ST.rxTab=el.getAttribute('data-rxtab');
+    render();
+    return;
+  }
+  if((el=e.target.closest('[data-demo]'))){
+    var dm=el.getAttribute('data-demo');
+    if(dm==='rx-accept'&&RXPEND){
+      RXPEND.status='received';
+      demoPost('rx:ack:receive',{patient:D().patient.name,code:RXPEND.code});
+      render();toast('已接收处方，请按方案执行');
+    }else if(dm==='rx-exec'&&RXPEND){
+      var sum='今日血糖 4 次（空腹 6.8 / 餐后 8.9 mmol/L）、晨起血压 138/86 mmHg，饮食与运动已按处方完成';
+      RXPEND.status='done';
+      demoPost('rx:ack:exec',{patient:D().patient.name,code:RXPEND.code,summary:sum});
+      render();toast('执行结果已回传医护端');
+    }else if(dm==='rx-again'){
+      toast('医护端已收到执行回传，处方继续执行中');
+    }else if(dm==='rx-ignore'){
+      toast('已加入稍后处理，处方仍在待接收列表');
+    }
+    return;
+  }
+  if((el=e.target.closest('[data-toast]'))){
+    toast(el.getAttribute('data-toast'));
+    return;
+  }
+  if((el=e.target.closest('[data-sheet]'))){
+    var kind=el.getAttribute('data-sheet');
+    if(kind==='addRecord'||kind==='staffRecord')openRecordSheet(el.getAttribute('data-type')||'');
+    else if(kind==='logout'){
+      openSheet('<div class="sh-t">确认退出登录？</div><div class="sh-s">退出后需重新验证身份，才能查看健康档案与随访计划。</div>'+
+        '<div class="sh-f"><button class="sh-c" data-close>取消</button><button class="sh-ok" id="doLogout">退出登录</button></div>',
+        function(m){m.querySelector('#doLogout').onclick=function(){closeSheet();toast('已安全退出（演示环境）');};});
+    }
+    else if(kind==='reports')openReports();
+    else if(kind==='screen')openScreenSheet();
+    else if(kind==='addPatient')openAddPatient();
+    else if(kind==='staffLogin')openStaffLogin();
+    return;
+  }
+  if((el=e.target.closest('[data-go]'))){
+    var r=el.getAttribute('data-go');
+    if(!r){toast('该功能在演示环境中暂未开放');return;}
+    go(r,{id:el.getAttribute('data-id')||'',type:el.getAttribute('data-type')||''});
+    return;
+  }
+});
+
+/* ============================================================
+   9. 启动
+   ============================================================ */
+function applyQuery(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('role'))ST.role=q.get('role');
+    if(q.get('biz'))ST.biz=q.get('biz');
+    if(q.get('city'))ST.city=q.get('city');
+    ST.rxTab=q.get('tab')||'goal';
+    var r=q.get('route');
+    if(r&&PAGES[ST.role]&&PAGES[ST.role][r]){
+      var first=TABS[ST.role][0][0];
+      var isTab=TABS[ST.role].some(function(t){return t[0]===r;});
+      ST.stack=isTab?[{r:r,p:{id:q.get('id')||''}}]:[{r:first,p:{}},{r:r,p:{id:q.get('id')||''}}];
+    }else{
+      resetStack();
+    }
+  }catch(e){resetStack();}
+}
+function updateOrg(){
+  var m=docOf();
+  var roleTxt=ST.role==='patient'?'患者端':'医护端';
+  var bizTxt=ST.biz==='tumor'?'肿瘤防治':'慢病管理';
+  var org=ST.role==='patient'?(ST.biz==='tumor'?R().hospital+' '+m.dept:R().community):R().hospital+' '+m.dept;
+  $('orgbar').innerHTML='当前：'+roleTxt+' · '+bizTxt+' · '+R().name+' · <b>'+esc(org)+'</b>';
+}
+function syncSeg(){
+  Array.prototype.forEach.call(document.querySelectorAll('#segRole button'),function(b){b.classList.toggle('on',b.getAttribute('data-role')===ST.role);});
+  Array.prototype.forEach.call(document.querySelectorAll('#segBiz button'),function(b){b.classList.toggle('on',b.getAttribute('data-biz')===ST.biz);});
+  Array.prototype.forEach.call(document.querySelectorAll('#segCity button'),function(b){b.classList.toggle('on',b.getAttribute('data-city')===ST.city);});
+}
+function init(){
+  screenEl=$('screen');bodyEl=$('body');navTitleEl=$('navTitle');navBackEl=$('navBack');
+  tabbarEl=$('tabbar');toastEl=$('toast');composerEl=$('composer');
+  applyQuery();
+  $('chatSend').onclick=sendChat;
+  $('chatInput').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();sendChat();}});
+  Array.prototype.forEach.call(document.querySelectorAll('#segRole button'),function(b){
+    b.onclick=function(){
+      ST.role=b.getAttribute('data-role');
+      ST.filter='全部';ST.rxTab='goal';
+      resetStack();closeSheet();syncSeg();updateOrg();render();
+      toast('已切换至'+(ST.role==='patient'?'患者端':'医护端'));
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#segBiz button'),function(b){
+    b.onclick=function(){
+      ST.biz=b.getAttribute('data-biz');
+      ST.filter='全部';ST.rxTab='goal';
+      resetStack();closeSheet();syncSeg();updateOrg();render();
+      toast('已切换至'+(ST.biz==='tumor'?'肿瘤防治':'慢病管理'));
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#segCity button'),function(b){
+    b.onclick=function(){
+      ST.city=b.getAttribute('data-city');
+      ST.filter='全部';
+      resetStack();closeSheet();syncSeg();updateOrg();render();
+      toast('已切换至'+R().city+' · '+ (ST.role==='patient'&&ST.biz==='chronic'?R().community:R().hospital));
+    };
+  });
+  updateOrg();
+  syncSeg();
+  render();
+}
+/* ============================================================
+   10. 演示台联动桥（从 演示台 打开时启用；独立打开完全静默）
+   ============================================================ */
+var DEMO_CH='te-demo-bridge',DEMO_SHELL=false;
+try{DEMO_SHELL=!!(window.parent&&window.parent!==window);}catch(e){DEMO_SHELL=false;}
+function demoHM(){
+  var d=new Date();
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function demoPost(t,pl){
+  if(!DEMO_SHELL)return;
+  try{window.parent.postMessage(JSON.stringify({ch:DEMO_CH,type:t,payload:pl||{},from:'mobile'}),'*');}catch(e){}
+}
+if(DEMO_SHELL){
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(typeof d==='string'){try{d=JSON.parse(d);}catch(x){return;}}
+    if(!d||d.ch!==DEMO_CH)return;
+    if(d.type==='rx:issue'){
+      try{
+      var p=d.payload||{};
+      RXPEND={name:p.name||'慢病管理处方',code:p.code||'RX-C-2026',doctor:p.doctor||'陈静',
+        start:p.start||'2026-11-11',end:p.end||'2027-02-10',items:p.items||[],status:'pending',time:demoHM()};
+      ST.role='patient';ST.biz='chronic';ST.rxTab='goal';
+      syncSeg();updateOrg();closeSheet();
+      ST.stack=[{r:'rx',p:{}}];render();
+      toast('收到 '+(p.doctor||'陈静')+' 医生下发的新处方');
+      demoPost('rx:delivered',{code:RXPEND.code});
+      }catch(err){demoPost('demo:debug',{err:'mobile rx:issue '+err.message});}
+    }else if(d.type==='team:create'){
+      var q=d.payload||{};
+      var d0=new Date(),md=String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+      D().patient.chat.push({who:'sys',text:'2026-'+md+' '+demoHM()+' · '+(q.patient||'患者')+' 已纳入慢病管理，照护团队群聊已自动创建'});
+      D().patient.chat.push({who:'doc',av:'陈',name:q.doctor||'陈静',text:'您好，我是您的家庭医生 '+(q.doctor||'陈静')+'。'+(q.members||[]).join('、')+' 已在群内，随访与用药问题可直接在这里沟通。',time:demoHM()});
+      ST.role='patient';ST.biz='chronic';
+      syncSeg();updateOrg();closeSheet();
+      ST.stack=[{r:'chat',p:{}}];render();
+      toast('照护团队群聊已自动创建');
+      demoPost('chat:created',{patient:q.patient});
+    }
+  });
+  demoPost('ready',{title:document.title});
+}
+init();
+})();
+</script>
+</body>
+</html>
